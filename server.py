@@ -33,6 +33,7 @@ class Engine:
         self.step = 0
         self.steps = 0
         self.losses = []
+        self.runs = []
         self.sample = ""
         self.probe = ""
         self.stop = False
@@ -99,6 +100,36 @@ def get_batch(stream, block_size, batch_size, gen):
     return x, y
 
 
+ARCH_KEYS = ("block_size", "n_layer", "n_head", "n_embd", "n_kv_head", "norm", "mlp", "pos", "n_expert", "top_k")
+
+
+def model_cfg_from(body, vocab_size):
+    return GPTConfig(
+        vocab_size=vocab_size,
+        block_size=int(body.get("block_size", 32)),
+        n_layer=int(body.get("n_layer", 2)),
+        n_head=int(body.get("n_head", 4)),
+        n_embd=int(body.get("n_embd", 32)),
+        n_kv_head=int(body.get("n_kv_head", 0)),
+        norm="rms" if body.get("norm") == "rms" else "layer",
+        mlp="swiglu" if body.get("mlp") == "swiglu" else "gelu",
+        pos="rope" if body.get("pos") == "rope" else "learned",
+        n_expert=int(body.get("n_expert", 0)),
+        top_k=int(body.get("top_k", 2)),
+    )
+
+
+def downsample(losses, n=400):
+    if len(losses) <= n:
+        return [[i + 1, round(v, 4)] for i, v in enumerate(losses)]
+    chunk = len(losses) / n
+    out = []
+    for i in range(n):
+        a, b = int(i * chunk), max(int((i + 1) * chunk), int(i * chunk) + 1)
+        out.append([b, round(sum(losses[a:b]) / (b - a), 4)])
+    return out
+
+
 def tokens_of(tok, ids):
     return [[int(i), tok.vocab[i]] for i in ids]
 
@@ -162,7 +193,8 @@ def save_checkpoint():
             "data": E.data,
             "train_cfg": E.train_cfg,
             "learned": E.learned,
-            "losses": E.losses[-5000:],
+            "losses": E.losses[-20000:],
+            "runs": E.runs,
         }, CHECKPOINT)
 
 
@@ -176,6 +208,7 @@ def load_checkpoint():
     E.optimizer = torch.optim.AdamW(E.model.parameters(), lr=3e-3)
     E.optimizer.load_state_dict(ck["optimizer"])
     E.data, E.train_cfg, E.learned, E.losses = ck["data"], ck["train_cfg"], ck["learned"], ck["losses"]
+    E.runs = ck.get("runs", [])
     E.stream = build_stream(E.tokenizer, E.data, E.learned, E.model.cfg.block_size)
     E.probe = probe_of(E.data)
     E.sample = greedy(prompt_ids(E.probe))
@@ -204,6 +237,7 @@ def run_job(steps, lr, batch_size, delay_ms, focus=None):
             with E.lock:
                 E.model.train()
                 _, loss = E.model(xb, yb)
+                ce = E.model.last_ce
                 if focus is not None:
                     _, focus_loss = E.model(focus[0], focus[1])
                     loss = loss + focus_loss
@@ -212,7 +246,7 @@ def run_job(steps, lr, batch_size, delay_ms, focus=None):
                 torch.nn.utils.clip_grad_norm_(E.model.parameters(), 1.0)
                 E.optimizer.step()
                 E.model.eval()
-            E.losses.append(loss.item())
+            E.losses.append(ce)
             E.step = step
             if step == 1 or step % every == 0:
                 E.sample = greedy(prompt_ids(E.probe))
@@ -309,7 +343,16 @@ def api_prepare():
         if budget <= 0:
             break
     window = stream[:block + 1].tolist()
+    arch = model_cfg_from(body, len(tok))
+    error = arch.validate()
+    params = active = None
+    if not error:
+        probe_model = GPT(arch)
+        params, active = probe_model.num_params(), probe_model.active_params()
     return jsonify(
+        params=params,
+        active_params=active,
+        arch_error=error,
         chars=len(corpus),
         tokens=int(sum(len(s) for s in seqs)),
         vocab_size=len(tok),
@@ -327,19 +370,14 @@ def api_train():
         return jsonify(error="Zaten eğitiliyor."), 409
     body = request.json
     data = clean_data(body)
-    cfg = {
-        "block_size": int(body.get("block_size", 32)),
-        "n_layer": int(body.get("n_layer", 2)),
-        "n_head": int(body.get("n_head", 4)),
-        "n_embd": int(body.get("n_embd", 32)),
-    }
-    if cfg["n_embd"] % cfg["n_head"]:
-        return jsonify(error="Embedding boyutu, head sayısına tam bölünmeli."), 400
+    arch = model_cfg_from(body, 0)
+    if error := arch.validate():
+        return jsonify(error=error), 400
     train_cfg = {k: body.get(k) for k in ("lr", "steps", "batch_size", "delay_ms")}
     reset = bool(body.get("reset")) or E.model is None
     if not reset:
-        current = E.model.cfg.to_dict()
-        if any(current[k] != v for k, v in cfg.items()):
+        current, wanted = E.model.cfg.to_dict(), arch.to_dict()
+        if any(current[k] != wanted[k] for k in ARCH_KEYS):
             return jsonify(error="Model mimarisini değiştirdin. Bunun için 'Sıfırdan eğit' gerekiyor."), 400
     if not corpus_of(data, []).strip():
         return jsonify(error="Veri boş. Önce birkaç örnek ya da biraz metin gir."), 400
@@ -348,17 +386,20 @@ def api_train():
         E.learned = []
         merges = data["merges"] if data["tokenizer"] == "bpe" else 0
         E.tokenizer = Tokenizer.train(corpus_of(data, []), merges)
-        E.model = GPT(GPTConfig(vocab_size=len(E.tokenizer), **cfg))
+        if E.model is not None and E.losses:
+            E.runs = (E.runs + [{"config": E.model.cfg.to_dict(), "points": downsample(E.losses, 300)}])[-4:]
+        arch.vocab_size = len(E.tokenizer)
+        E.model = GPT(arch)
         E.model.eval()
         E.optimizer = torch.optim.AdamW(E.model.parameters(), lr=3e-3, weight_decay=0.01)
         E.losses = []
     E.data, E.train_cfg = data, train_cfg
-    E.stream = build_stream(E.tokenizer, data, E.learned, cfg["block_size"])
+    E.stream = build_stream(E.tokenizer, data, E.learned, arch.block_size)
     E.probe = probe_of(data)
     E.last_learn = None
     start_job("train", int(train_cfg["steps"] or 800), float(train_cfg["lr"] or 3e-3),
               int(train_cfg["batch_size"] or 32), float(train_cfg["delay_ms"] or 0))
-    return jsonify(ok=True, params=E.model.num_params(), unknown=unknown_chars(corpus_of(data, [])))
+    return jsonify(ok=True, params=E.model.num_params(), active_params=E.model.active_params(), unknown=unknown_chars(corpus_of(data, [])))
 
 
 @app.post("/api/stop")
@@ -369,24 +410,21 @@ def api_stop():
 
 @app.get("/api/state")
 def api_state():
-    losses = E.losses
-    if len(losses) > 400:
-        chunk = len(losses) / 400
-        losses = [sum(losses[int(i * chunk):int((i + 1) * chunk)]) / max(1, int((i + 1) * chunk) - int(i * chunk))
-                  for i in range(400)]
     m = E.model
     return jsonify(
         status=E.status,
         job=E.job,
         step=E.step,
         steps=E.steps,
-        losses=[round(v, 4) for v in losses],
+        losses=downsample(E.losses),
+        runs=E.runs,
         total_steps=len(E.losses),
         sample=E.sample,
         probe=E.probe,
         mode=E.data["mode"],
         config=None if m is None else m.cfg.to_dict(),
         params=None if m is None else m.num_params(),
+        active_params=None if m is None else m.active_params(),
         learned=len(E.learned),
         last_learn=E.last_learn,
     )

@@ -23,6 +23,20 @@ Tarayıcıda aç: http://127.0.0.1:5000
 4. **Eğit**: loss eğrisi düşerken ağ canlı güncellenir.
 5. **Konuş ve öğret**: bir şey yaz, model 3 cevap üretsin. Doğru olanı seç ya da doğrusunu yaz: model o örnekle gerçekten fine-tune edilir ve cevabın olasılığının nasıl değiştiğini görürsün.
 
+## Mimari: klasikten moderne
+
+Model kartındaki **Mimari** bölümünden her parçayı ayrı ayrı açıp kapatabilirsin:
+
+| Parça | Klasik (GPT-2) | Modern | Arayüzde görünen |
+|---|---|---|---|
+| Normalizasyon | LayerNorm | RMSNorm | loss eğrisi |
+| MLP | GELU | SwiGLU (kapılı) | MLP sütunundaki nöronlar |
+| Pozisyon | Öğrenilen embedding | RoPE (Q/K döndürme) | loss eğrisi, uzun bağlam |
+| Attention | Her head kendi K/V'si | GQA (head'ler K/V paylaşır) | dikkat haritasında renkli KV grupları |
+| MLP katmanı | Tek MLP | MoE (router + uzmanlar) | ağda uzman kutuları, token başına seçilen uzman |
+
+Her "Sıfırdan eğit"te önceki eğitimin loss eğrisi saklanır (son 4 tanesi), böylece aynı veride mimarileri yan yana karşılaştırabilirsin.
+
 Model her eğitimden sonra `checkpoints/kai.pt` dosyasına kaydedilir. Sunucu yeniden başlatılınca kaldığı yerden devam eder.
 
 ## Dosyalar
@@ -30,7 +44,7 @@ Model her eğitimden sonra `checkpoints/kai.pt` dosyasına kaydedilir. Sunucu ye
 | Dosya | Ne yapar |
 |---|---|
 | `tokenizer.py` | Karakter ve BPE tokenizer (sıfırdan) |
-| `model.py` | GPT: embedding, causal self-attention, MLP, LayerNorm |
+| `model.py` | GPT: embedding, causal self-attention, MLP; RMSNorm, SwiGLU, RoPE, GQA ve MoE seçenekleri |
 | `server.py` | Eğitim döngüsü, örnekleme, sohbetten öğrenme, API |
 | `static/` | Arayüz ve canlı ağ görselleştirmesi |
 | `mini_llm.py` | Ders 0: numpy ile elle backprop yapılan en basit model (`python mini_llm.py`) |
@@ -40,5 +54,7 @@ Model her eğitimden sonra `checkpoints/kai.pt` dosyasına kaydedilir. Sunucu ye
 - Soru-cevap modunda bir örnek sil, eğit, sonra o soruyu sor. Model ne uyduruyor?
 - *Bağlam*ı 8'e düşür. Uzun cevaplarda model kendini tekrar etmeye başlıyor mu?
 - Kitap modunda *Karakter* ile *BPE*'yi karşılaştır: token sayısı, eğitim hızı, üretilen metnin kalitesi.
+- Klasik, Modern ve Modern + MoE'yi aynı veride sırayla eğit, loss eğrilerini karşılaştır.
+- MoE'de "selam" yaz: hangi harf hangi uzmana gidiyor? Noktalama işaretleri ayrı bir uzmanda mı toplanıyor?
 - *Sıcaklık*ı 0.1 ile 1.5 arasında oynat. Cevaplar nasıl değişiyor?
 - Dikkat haritasında, cevap üretirken son token'ın hangi soru harflerine baktığını izle.

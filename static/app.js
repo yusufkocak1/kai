@@ -14,6 +14,12 @@ const PRESETS = {
   text: { block: 64, layers: 3, heads: 4, embd: 64, steps: 3000, lr: 3, batch: 32, delay: 0, merges: 150 },
 };
 const LR_VALUES = [0.0003, 0.001, 0.003, 0.006, 0.01];
+const RUN_COLORS = ["#64748b", "#f59e0b", "#f472b6", "#a3e635"];
+const ARCH_PRESETS = {
+  classic: { norm: "layer", mlp: "gelu", pos: "learned", kv: "all", experts: 0, topk: 2 },
+  modern: { norm: "rms", mlp: "swiglu", pos: "rope", kv: "half", experts: 0, topk: 2 },
+  moe: { norm: "rms", mlp: "swiglu", pos: "rope", kv: "half", experts: 4, topk: 2 },
+};
 
 const S = {
   mode: "pairs",
@@ -27,6 +33,10 @@ const S = {
   trained: false,
   playToken: 0,
   lastLearnShown: null,
+  arch: { norm: "layer", mlp: "gelu", pos: "learned" },
+  params: null,
+  active: null,
+  archError: null,
 };
 
 const net = new NetworkView($("netCanvas"), $("tooltip"));
@@ -69,8 +79,7 @@ function bindSlider(id, labelId, fmt = (v) => v) {
 }
 
 function setSliders(p) {
-  const map = { block: p.block, layers: p.layers, heads: p.heads, embd: p.embd, steps: p.steps, lr: p.lr, batch: p.batch, delay: p.delay, merges: p.merges };
-  for (const [k, v] of Object.entries(map)) if (v !== undefined) $(k).value = v;
+  for (const [k, v] of Object.entries(p)) if (v !== undefined && v !== null && $(k)) $(k).value = v;
   document.querySelectorAll("input[type=range]").forEach((el) => el.dispatchEvent(new Event("input")));
 }
 
@@ -125,13 +134,82 @@ function dataBody() {
     tokenizer: S.tokenizer,
     merges: slider("merges"),
     block_size: slider("block"),
+    ...archBody(),
   };
+}
+
+function archBody() {
+  return {
+    n_layer: slider("layers"),
+    n_head: slider("heads"),
+    n_embd: slider("embd"),
+    n_kv_head: slider("kv"),
+    norm: S.arch.norm,
+    mlp: S.arch.mlp,
+    pos: S.arch.pos,
+    n_expert: slider("experts"),
+    top_k: slider("topk"),
+  };
+}
+
+function setArchPart(key, value) {
+  S.arch[key] = value;
+  setSeg({ norm: "normSeg", mlp: "mlpSeg", pos: "posSeg" }[key], value);
+}
+
+function applyArchPreset(name) {
+  const p = ARCH_PRESETS[name];
+  setArchPart("norm", p.norm);
+  setArchPart("mlp", p.mlp);
+  setArchPart("pos", p.pos);
+  const heads = slider("heads");
+  setSliders({ kv: p.kv === "all" ? heads : Math.max(1, heads / 2), experts: p.experts, topk: p.topk });
+  archChanged();
+}
+
+function archChanged() {
+  const heads = slider("heads");
+  const kv = $("kv");
+  kv.max = heads;
+  if (slider("kv") > heads || heads % slider("kv")) kv.value = heads;
+  $("kvVal").textContent = slider("kv");
+  const experts = slider("experts");
+  $("topkRow").hidden = experts === 0;
+  if (experts && slider("topk") > experts) $("topk").value = experts;
+  $("topkVal").textContent = slider("topk");
+  $("expertVal").textContent = experts ? experts : "kapalı";
+
+  const a = S.arch;
+  const match = Object.entries(ARCH_PRESETS).find(([, p]) =>
+    p.norm === a.norm && p.mlp === a.mlp && p.pos === a.pos &&
+    (p.experts > 0) === (experts > 0) && (p.kv === "all") === (slider("kv") === heads));
+  setSeg("archPreset", match ? match[0] : "");
+
+  const lines = [];
+  if (a.norm === "rms") lines.push("<b>RMSNorm</b>: ortalamayı çıkarmadan sadece ölçekler. LayerNorm'dan basit ve hızlı, sonuç aynı.");
+  if (a.mlp === "swiglu") lines.push("<b>SwiGLU</b>: MLP'de bir \"kapı\" nöronu, diğer nöronun sinyalinin ne kadarının geçeceğine karar verir.");
+  if (a.pos === "rope") lines.push("<b>RoPE</b>: pozisyonu ayrı bir vektör olarak eklemez. Q ve K'yı konuma göre açıyla döndürür, böylece attention göreceli uzaklığı görür.");
+  if (slider("kv") < heads) lines.push(`<b>GQA</b>: ${heads} query head'i ${slider("kv")} K/V'yi paylaşıyor. K/V önbelleği ${heads / slider("kv")} kat küçülür.`);
+  if (experts) lines.push(`<b>MoE</b>: ${experts} uzman var; router her token için ${slider("topk")} tanesini seçer. Toplam parametre çok, token başına çalışan az.`);
+  if (!lines.length) lines.push("<b>Klasik GPT-2</b>: LayerNorm, GELU, öğrenilen pozisyon embedding'i ve her head'in kendi K/V'si.");
+  $("archHint").innerHTML = lines.map((l) => `<div>${l}</div>`).join("");
+  schedulePrepare();
+}
+
+function archLabel(c) {
+  const parts = [c.norm === "rms" ? "RMSNorm" : "LayerNorm", c.mlp === "swiglu" ? "SwiGLU" : "GELU", c.pos === "rope" ? "RoPE" : "poz.emb"];
+  if (c.n_kv_head && c.n_kv_head < c.n_head) parts.push(`GQA${c.n_head}/${c.n_kv_head}`);
+  if (c.n_expert) parts.push(`MoE${c.n_expert}·top${c.top_k}`);
+  return `${parts.join(" · ")}  (${c.n_layer}k ${c.n_embd}d)`;
 }
 
 const schedulePrepare = debounce(async () => {
   try {
     const r = await api("/api/prepare", dataBody());
     S.vocab = r.vocab_size;
+    S.params = r.params;
+    S.active = r.active_params;
+    S.archError = r.arch_error;
     renderTokenizer(r);
     $("trainMsg").textContent = "";
   } catch (e) {
@@ -174,18 +252,15 @@ function renderTokenizer(r) {
   r.learned_tokens.forEach((t, i) => bpe.appendChild(chip(1000 + i, t)));
 }
 
-function estimateParams() {
-  const V = S.vocab || 100, C = slider("embd"), B = slider("block"), L = slider("layers");
-  return V * C + B * C + L * (12 * C * C + 13 * C) + 2 * C + C * V;
-}
-
 function updateParamHint() {
   if (!$("paramHint")) return;
-  const heads = slider("heads"), embd = slider("embd");
-  const bad = embd % heads !== 0;
-  $("paramHint").innerHTML = bad
-    ? `<span style="color:var(--bad)">Embedding (${embd}) head sayısına (${heads}) tam bölünmeli.</span>`
-    : `≈ <b>${estimateParams().toLocaleString("tr")}</b> parametre. (GPT-2 küçük: 124 milyon, GPT-4 sınıfı: yüz milyarlar.) Her head ${embd / heads} boyutlu.`;
+  if (S.archError) {
+    $("paramHint").innerHTML = `<span style="color:var(--bad)">${S.archError}</span>`;
+    return;
+  }
+  if (!S.params) return;
+  const moe = S.active && S.active !== S.params ? ` · token başına çalışan: <b>${S.active.toLocaleString("tr")}</b>` : "";
+  $("paramHint").innerHTML = `<b>${S.params.toLocaleString("tr")}</b> parametre${moe}. (GPT-2 küçük: 124 milyon; büyük açık modeller: yüz milyarlar.)`;
 }
 
 async function train(reset) {
@@ -194,9 +269,6 @@ async function train(reset) {
     const r = await api("/api/train", {
       ...dataBody(),
       reset,
-      n_layer: slider("layers"),
-      n_head: slider("heads"),
-      n_embd: slider("embd"),
       steps: slider("steps"),
       lr: LR_VALUES[slider("lr") - 1],
       batch_size: slider("batch"),
@@ -242,9 +314,9 @@ async function poll() {
   S.probe = st.probe;
   S.trained = !!st.config;
   setStatus(st.status, st.job);
-  if (st.params) $("modelInfo").textContent = `${st.params.toLocaleString("tr")} parametre · ${st.total_steps.toLocaleString("tr")} adım eğitildi · ${st.learned} sohbetten öğrenilen`;
+  if (st.params) $("modelInfo").textContent = `${st.params.toLocaleString("tr")} parametre${st.active_params !== st.params ? ` (aktif ${st.active_params.toLocaleString("tr")})` : ""} · ${st.total_steps.toLocaleString("tr")} adım eğitildi · ${st.learned} sohbetten öğrenilen`;
   $("progressBar").style.width = st.steps ? `${(100 * st.step) / st.steps}%` : "0";
-  drawLoss(st.losses);
+  drawLoss(st.losses, st.runs || [], st.config);
   $("probeLabel").textContent = st.probe ? `“${st.probe}” için modelin cevabı` : "örnek";
   $("probeOut").textContent = st.sample;
 
@@ -258,7 +330,7 @@ async function poll() {
   pollTimer = setTimeout(poll, st.status === "training" ? 250 : 2500);
 }
 
-function drawLoss(losses) {
+function drawLoss(points, runs, config) {
   const c = $("lossChart");
   const dpr = window.devicePixelRatio || 1;
   const w = c.clientWidth, h = c.clientHeight;
@@ -267,41 +339,77 @@ function drawLoss(losses) {
   const ctx = c.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = "#7c8aa5";
   ctx.font = "11px Inter, system-ui";
-  if (!losses.length) {
+  ctx.fillStyle = "#7c8aa5";
+  const series = runs.map((r, i) => ({ points: r.points, color: RUN_COLORS[i % RUN_COLORS.length], label: archLabel(r.config), now: false }));
+  if (points.length && config) series.push({ points, color: "#22d3ee", label: archLabel(config), now: true });
+  const all = series.flatMap((s) => s.points);
+  if (!all.length) {
     ctx.fillText("Loss (hata) eğrisi eğitim başlayınca burada çizilecek", 8, h / 2);
+    $("lossLegend").innerHTML = "";
     return;
   }
-  const logs = losses.map((v) => Math.log(Math.max(v, 1e-4)));
+  const logs = all.map((p) => Math.log(Math.max(p[1], 1e-4)));
   const lo = Math.min(...logs), hi = Math.max(...logs) + 1e-6;
-  const X = (i) => 34 + (i / Math.max(1, logs.length - 1)) * (w - 42);
-  const Y = (v) => 10 + (1 - (v - lo) / (hi - lo)) * (h - 26);
-  const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, "rgba(34,211,238,.35)");
-  grad.addColorStop(1, "rgba(34,211,238,0)");
-  ctx.beginPath();
-  logs.forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))));
-  ctx.lineTo(X(logs.length - 1), h - 16);
-  ctx.lineTo(X(0), h - 16);
-  ctx.fillStyle = grad;
-  ctx.fill();
-  ctx.beginPath();
-  logs.forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))));
-  ctx.strokeStyle = "#22d3ee";
-  ctx.lineWidth = 1.8;
-  ctx.stroke();
-  ctx.fillStyle = "#7c8aa5";
-  ctx.fillText(Math.exp(hi).toFixed(2), 2, 14);
-  ctx.fillText(Math.exp(lo).toFixed(3), 2, h - 18);
-  ctx.fillText(`loss: ${losses.at(-1).toFixed(4)}  (düştükçe model daha iyi tahmin ediyor)`, 34, h - 2);
+  const maxStep = Math.max(...all.map((p) => p[0]));
+  const X = (s) => 40 + (s / maxStep) * (w - 48);
+  const Y = (v) => 8 + (1 - (Math.log(Math.max(v, 1e-4)) - lo) / (hi - lo)) * (h - 26);
+  ctx.strokeStyle = "rgba(148,163,184,.12)";
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 3; i++) {
+    const y = 8 + (i / 3) * (h - 26);
+    ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(w - 8, y); ctx.stroke();
+    ctx.fillText(Math.exp(hi - (i / 3) * (hi - lo)).toFixed(i === 3 ? 3 : 2), 2, y + 4);
+  }
+  ctx.fillText("0", 40, h - 4);
+  ctx.textAlign = "right";
+  ctx.fillText(`${maxStep.toLocaleString("tr")} adım`, w - 8, h - 4);
+  ctx.textAlign = "left";
+  for (const s of series) {
+    ctx.beginPath();
+    s.points.forEach(([st, v], i) => (i ? ctx.lineTo(X(st), Y(v)) : ctx.moveTo(X(st), Y(v))));
+    ctx.strokeStyle = s.color;
+    ctx.globalAlpha = s.now ? 1 : 0.75;
+    ctx.lineWidth = s.now ? 2 : 1.4;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  $("lossLegend").innerHTML = series.map((s) =>
+    `<span class="${s.now ? "now" : ""}"><i style="background:${s.color}"></i>${escapeHtml(s.label)} → ${s.points.at(-1)[1].toFixed(3)}${s.now ? " (şimdiki)" : ""}</span>`).join("");
 }
 
 function showTrace(tr) {
   $("netEmpty").hidden = true;
   net.setTrace(tr);
   renderAttention(tr);
+  renderMoe(tr);
   renderNextBars(tr.outputs, tr.chosen);
+}
+
+function renderMoe(tr) {
+  const layers = tr.layers.map((l, i) => [l, i]).filter(([l]) => l.moe);
+  $("moeBox").hidden = !layers.length;
+  if (!layers.length) return;
+  const view = $("moeView");
+  view.innerHTML = "";
+  const ctx = tr.context;
+  for (const [layer, li] of layers) {
+    const row = document.createElement("div");
+    row.className = "moe-row";
+    row.innerHTML = `<span class="t">Katman ${li + 1}</span>`;
+    const routes = layer.moe.route_all.slice(-ctx.length);
+    ctx.slice(-routes.length).forEach(([, t], i) => {
+      const e = routes[i];
+      const el = document.createElement("span");
+      el.className = `moe-tok ${i === routes.length - 1 ? "last" : ""}`;
+      el.style.background = EXPERT_COLORS[e % EXPERT_COLORS.length] + "33";
+      el.style.color = EXPERT_COLORS[e % EXPERT_COLORS.length];
+      el.innerHTML = `<span></span><small>U${e + 1}</small>`;
+      el.firstChild.textContent = tokenLabel(t);
+      row.appendChild(el);
+    });
+    view.appendChild(row);
+  }
 }
 
 async function refreshPredict() {
@@ -339,14 +447,17 @@ function renderAttention(tr) {
   tr.layers.forEach((layer, l) => {
     const wrap = document.createElement("div");
     wrap.className = "attn-layer";
-    wrap.innerHTML = `<div class="t">Katman ${l + 1}</div>`;
+    const kvNote = tr.kv_groups > 1 ? ` · ${layer.attention.length} head, ${layer.attention.length / tr.kv_groups} K/V grubu (GQA)` : "";
+    wrap.innerHTML = `<div class="t">Katman ${l + 1}${kvNote}</div>`;
     const grid = document.createElement("div");
     grid.className = "attn-grid";
     grid.style.gridTemplateColumns = `auto repeat(${ctx.length}, 22px)`;
     layer.attention.forEach((head, h) => {
       const lbl = document.createElement("div");
       lbl.className = "attn-rowlbl";
-      lbl.textContent = `h${h + 1}`;
+      const group = Math.floor(h / (tr.kv_groups || 1));
+      lbl.innerHTML = tr.kv_groups > 1 ? `<i style="background:${EXPERT_COLORS[(group + 2) % EXPERT_COLORS.length]}"></i>h${h + 1}` : `h${h + 1}`;
+      lbl.title = tr.kv_groups > 1 ? `KV grubu ${group + 1}: bu renkteki head'ler aynı K/V'yi paylaşıyor` : "";
       grid.appendChild(lbl);
       head.slice(-ctx.length).forEach((w, i) => {
         const cell = document.createElement("div");
@@ -482,11 +593,16 @@ async function restore() {
       setMode(d.mode, false);
       setTokenizer(d.tokenizer);
       const tc = s.train_cfg || {};
+      setArchPart("norm", s.config.norm || "layer");
+      setArchPart("mlp", s.config.mlp || "gelu");
+      setArchPart("pos", s.config.pos || "learned");
       setSliders({
         block: s.config.block_size, layers: s.config.n_layer, heads: s.config.n_head, embd: s.config.n_embd,
         steps: tc.steps, batch: tc.batch_size, delay: tc.delay_ms, merges: d.merges,
         lr: tc.lr ? LR_VALUES.indexOf(Number(tc.lr)) + 1 || 3 : 3,
+        kv: s.config.n_kv_head || s.config.n_head, experts: s.config.n_expert || 0, topk: s.config.top_k || 2,
       });
+      archChanged();
       await poll();
       refreshPredict();
       return;
@@ -494,6 +610,7 @@ async function restore() {
   } catch {}
   renderPairs();
   setMode("pairs");
+  applyArchPreset("classic");
   poll();
 }
 
@@ -507,6 +624,11 @@ bindSlider("batch", "batchVal");
 bindSlider("delay", "delayVal", (v) => (v ? `${v} ms/adım` : "kapalı"));
 bindSlider("merges", "mergesVal");
 $("merges").addEventListener("input", schedulePrepare);
+for (const id of ["layers", "heads", "embd", "kv", "experts", "topk"]) $(id).addEventListener("input", archChanged);
+document.querySelectorAll("#archPreset button").forEach((b) => (b.onclick = () => applyArchPreset(b.dataset.v)));
+for (const [segId, key] of [["normSeg", "norm"], ["mlpSeg", "mlp"], ["posSeg", "pos"]]) {
+  document.querySelectorAll(`#${segId} button`).forEach((b) => (b.onclick = () => { setArchPart(key, b.dataset.v); archChanged(); }));
+}
 $("block").addEventListener("input", schedulePrepare);
 $("temp").addEventListener("input", () => ($("tempVal").textContent = $("temp").value));
 

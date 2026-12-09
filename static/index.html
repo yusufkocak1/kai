@@ -72,6 +72,23 @@
         <div class="slider-row"><label>Head <b id="headVal"></b></label><input type="range" id="heads" min="1" max="8" step="1"></div>
         <div class="slider-row"><label>Embedding <b id="embdVal"></b></label><input type="range" id="embd" min="16" max="128" step="16"></div>
       </div>
+      <div class="sub">Mimari</div>
+      <div class="seg" id="archPreset">
+        <button data-v="classic">Klasik (GPT-2)</button>
+        <button data-v="modern">Modern</button>
+        <button data-v="moe">Modern + MoE</button>
+      </div>
+      <div class="arch">
+        <div class="arch-row"><span>Normalizasyon</span><div class="seg mini" id="normSeg"><button data-v="layer">LayerNorm</button><button data-v="rms">RMSNorm</button></div></div>
+        <div class="arch-row"><span>MLP</span><div class="seg mini" id="mlpSeg"><button data-v="gelu">GELU</button><button data-v="swiglu">SwiGLU</button></div></div>
+        <div class="arch-row"><span>Pozisyon</span><div class="seg mini" id="posSeg"><button data-v="learned">Öğrenilen</button><button data-v="rope">RoPE</button></div></div>
+      </div>
+      <div class="grid2" style="margin-top:10px">
+        <div class="slider-row"><label>KV head (GQA) <b id="kvVal"></b></label><input type="range" id="kv" min="1" max="8" step="1"></div>
+        <div class="slider-row"><label>Uzman (MoE) <b id="expertVal"></b></label><input type="range" id="experts" min="0" max="8" step="1"></div>
+        <div class="slider-row" id="topkRow"><label>Token başına uzman (top-k) <b id="topkVal"></b></label><input type="range" id="topk" min="1" max="4" step="1"></div>
+      </div>
+      <div id="archHint" class="arch-hint"></div>
       <p class="hint" id="paramHint"></p>
     </section>
 
@@ -89,7 +106,8 @@
         <button class="danger" id="stopBtn" hidden>Durdur</button>
       </div>
       <div class="progress"><div id="progressBar"></div></div>
-      <canvas id="lossChart" height="120"></canvas>
+      <canvas id="lossChart" height="150"></canvas>
+      <div id="lossLegend" class="loss-legend"></div>
       <div class="probe"><span class="muted" id="probeLabel">örnek</span><div id="probeOut" class="mono"></div></div>
       <div id="trainMsg" class="msg"></div>
     </section>
@@ -115,6 +133,13 @@
         <span class="muted small">Son token, tahmin yaparken önceki token'ların hangisine bakıyor?</span>
       </div>
       <div id="attnView" class="attn-view"></div>
+      <div id="moeBox" hidden>
+        <div class="attn-head">
+          <h3>Uzman yönlendirmesi (MoE)</h3>
+          <span class="muted small">Router her token'ı bir uzmana gönderiyor. Renk = token'ın en çok gittiği uzman.</span>
+        </div>
+        <div id="moeView" class="moe-view"></div>
+      </div>
     </section>
 
     <section class="card chat-card">

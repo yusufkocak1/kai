@@ -1,6 +1,12 @@
 const POS = [34, 211, 238];
 const NEG = [244, 114, 182];
 const ATTN = [167, 139, 250];
+const EXPERT_COLORS = ["#f59e0b", "#22c55e", "#3b82f6", "#ef4444", "#a855f7", "#14b8a6", "#ec4899", "#84cc16"];
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
 
 function tokenLabel(t) {
   if (t === "<end>") return "⏹";
@@ -55,7 +61,7 @@ class NetworkView {
 
     const specs = [{ id: "emb", title: "Embedding", values: tr.embedding }];
     tr.layers.forEach((layer, l) => {
-      specs.push({ id: `mlp${l}`, title: `Katman ${l + 1} · MLP`, values: layer.mlp, layer: l });
+      specs.push({ id: `mlp${l}`, title: `Katman ${l + 1} · ${layer.moe ? "MoE" : "MLP"}`, values: layer.mlp, layer: l, moe: layer.moe });
       specs.push({ id: `res${l}`, title: `Katman ${l + 1} · çıkış`, values: layer.residual, layer: l });
     });
     specs.push({ id: "out", title: "Sıradaki token", values: tr.outputs.map((o) => o.at(2)), out: true });
@@ -64,10 +70,12 @@ class NetworkView {
     const step = (right - left) / (specs.length - 1);
     this.columns = specs.map((s, ci) => {
       const cx = left + ci * step;
-      const nodes = this.layoutColumn(s.values.length, cx, top, bottom, s.out);
+      let nodes, groups = null;
+      if (s.moe) ({ nodes, groups } = this.layoutExperts(s.moe, cx, top, bottom));
+      else nodes = this.layoutColumn(s.values.length, cx, top, bottom, s.out);
       const target = s.out ? s.values : normalize(s.values);
       const prev = reuse && old[ci] ? old[ci].cur : new Array(target.length).fill(0);
-      return { ...s, cx, nodes, target, cur: prev };
+      return { ...s, cx, nodes, groups, target, cur: prev };
     });
     this.shapeKey = key;
 
@@ -106,6 +114,22 @@ class NetworkView {
     this.edgeTime = performance.now();
   }
 
+  layoutExperts(moe, cx, top, bottom) {
+    const probe = this.layoutColumn(moe.size, 0, top + 18, bottom - 14);
+    const xs = probe.map((n) => n.x);
+    const r = probe[0].r;
+    const width = Math.max(...xs) - Math.min(...xs) + r * 2 + 8;
+    const gap = moe.experts > 4 ? 3 : 6;
+    const total = moe.experts * width + (moe.experts - 1) * gap;
+    const nodes = [], groups = [];
+    for (let e = 0; e < moe.experts; e++) {
+      const gx = cx - total / 2 + e * (width + gap) + width / 2;
+      probe.forEach((n) => nodes.push({ x: gx + n.x, y: n.y, r: n.r }));
+      groups.push({ e, x: gx - width / 2, w: width, y: top + 2, h: bottom - top });
+    }
+    return { nodes, groups };
+  }
+
   layoutColumn(n, cx, top, bottom, isOut) {
     const avail = bottom - top;
     if (isOut) {
@@ -139,8 +163,9 @@ class NetworkView {
     }
     if (!best) { this.tooltip.hidden = true; return; }
     const { c, i, n } = best;
+    const expert = c.groups ? ` · uzman U${Math.floor(i / c.moe.size) + 1}` : "";
     const raw = c.out ? `${tokenLabel(this.outputs[i][1])}  %${(c.target[i] * 100).toFixed(1)}` : `#${i}  ${c.values[i].toFixed(3)}`;
-    this.tooltip.textContent = `${c.title}  ${raw}`;
+    this.tooltip.textContent = `${c.title}${expert}  ${raw}`;
     this.tooltip.style.left = `${Math.min(n.x + 12, this.w - 220)}px`;
     this.tooltip.style.top = `${n.y - 30}px`;
     this.tooltip.hidden = false;
@@ -216,6 +241,7 @@ class NetworkView {
     ctx.fillStyle = "#93a3bf";
     ctx.textAlign = "center";
     ctx.fillText(c.title, c.cx, 18);
+    if (c.groups) this.drawExperts(c);
 
     c.nodes.forEach((n, i) => {
       const v = c.cur[i];
@@ -255,6 +281,29 @@ class NetworkView {
         }
       }
     });
+  }
+
+  drawExperts(c) {
+    const ctx = this.ctx;
+    for (const g of c.groups) {
+      const p = c.moe.router[g.e];
+      const selected = c.moe.selected.includes(g.e);
+      const color = hexToRgb(EXPERT_COLORS[g.e % EXPERT_COLORS.length]);
+      roundRect(ctx, g.x, g.y, g.w, g.h, 7);
+      ctx.fillStyle = rgba(color, selected ? 0.08 + p * 0.22 : 0.025);
+      ctx.fill();
+      ctx.setLineDash(selected ? [] : [3, 4]);
+      ctx.strokeStyle = selected ? rgba(color, 0.95) : "rgba(148,163,184,.18)";
+      ctx.lineWidth = selected ? 1.6 : 1;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.textAlign = "center";
+      ctx.font = "700 10px Inter, system-ui";
+      ctx.fillStyle = selected ? rgba(color, 1) : "#4b5872";
+      ctx.fillText(`U${g.e + 1}`, g.x + g.w / 2, g.y + 12);
+      ctx.font = "9px Inter, system-ui";
+      ctx.fillText(`${Math.round(p * 100)}`, g.x + g.w / 2, g.y + g.h - 3);
+    }
   }
 
   drawTokens() {
