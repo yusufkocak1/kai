@@ -1,0 +1,545 @@
+const $ = (id) => document.getElementById(id);
+
+const DEFAULT_PAIRS = [
+  ["selam", "aleykümselam"],
+  ["merhaba", "merhaba, hoş geldin"],
+  ["nasılsın", "iyiyim, sen nasılsın?"],
+  ["günaydın", "günaydın, iyi sabahlar!"],
+  ["iyi geceler", "sana da iyi geceler"],
+  ["adın ne", "benim adım kai"],
+  ["teşekkürler", "rica ederim"],
+];
+const PRESETS = {
+  pairs: { block: 32, layers: 2, heads: 4, embd: 32, steps: 1500, lr: 3, batch: 32, delay: 0, merges: 50 },
+  text: { block: 64, layers: 3, heads: 4, embd: 64, steps: 3000, lr: 3, batch: 32, delay: 0, merges: 150 },
+};
+const LR_VALUES = [0.0003, 0.001, 0.003, 0.006, 0.01];
+
+const S = {
+  mode: "pairs",
+  tokenizer: "char",
+  pairs: DEFAULT_PAIRS.map((p) => [...p]),
+  text: "",
+  status: "idle",
+  job: null,
+  probe: "",
+  vocab: null,
+  trained: false,
+  playToken: 0,
+  lastLearnShown: null,
+};
+
+const net = new NetworkView($("netCanvas"), $("tooltip"));
+
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+function debounce(fn, ms) {
+  let t;
+  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+}
+
+function chip(id, text, extra = "") {
+  const el = document.createElement("span");
+  const special = text.startsWith("<") && text.endsWith(">");
+  el.className = `chip ${special ? "special" : ""} ${extra}`;
+  el.style.setProperty("--h", (id * 47) % 360);
+  el.textContent = tokenLabel(text);
+  el.title = `token #${id}`;
+  return el;
+}
+
+function slider(id) {
+  return Number($(id).value);
+}
+
+function bindSlider(id, labelId, fmt = (v) => v) {
+  const update = () => { $(labelId).textContent = fmt(slider(id)); updateParamHint(); };
+  $(id).addEventListener("input", update);
+  update();
+  return update;
+}
+
+function setSliders(p) {
+  const map = { block: p.block, layers: p.layers, heads: p.heads, embd: p.embd, steps: p.steps, lr: p.lr, batch: p.batch, delay: p.delay, merges: p.merges };
+  for (const [k, v] of Object.entries(map)) if (v !== undefined) $(k).value = v;
+  document.querySelectorAll("input[type=range]").forEach((el) => el.dispatchEvent(new Event("input")));
+}
+
+function renderPairs() {
+  const list = $("pairList");
+  list.innerHTML = "";
+  S.pairs.forEach((p, i) => {
+    const row = document.createElement("div");
+    row.className = "pair";
+    row.innerHTML = `<input placeholder="girdi"><span class="arrow">→</span><input placeholder="çıktı"><button title="sil">✕</button>`;
+    const [q, a] = row.querySelectorAll("input");
+    q.value = p[0];
+    a.value = p[1];
+    q.oninput = () => { S.pairs[i][0] = q.value; schedulePrepare(); };
+    a.oninput = () => { S.pairs[i][1] = a.value; schedulePrepare(); };
+    row.querySelector("button").onclick = () => { S.pairs.splice(i, 1); renderPairs(); schedulePrepare(); };
+    list.appendChild(row);
+  });
+}
+
+function setSeg(segId, value) {
+  document.querySelectorAll(`#${segId} button`).forEach((b) => b.classList.toggle("on", b.dataset.v === value));
+}
+
+function setMode(mode, applyPreset = true) {
+  S.mode = mode;
+  setSeg("modeSeg", mode);
+  $("pairsBox").hidden = mode !== "pairs";
+  $("textBox").hidden = mode !== "text";
+  $("chatTitle").textContent = mode === "pairs" ? "Konuş ve öğret" : "Metni devam ettir ve öğret";
+  $("promptInput").placeholder = mode === "pairs" ? "bir şey yaz… (örn. selam)" : "bir cümle başlat… (örn. Pamuk her sabah)";
+  if (applyPreset) {
+    setSliders(PRESETS[mode]);
+    setTokenizer(mode === "text" ? "bpe" : "char");
+  }
+  schedulePrepare();
+}
+
+function setTokenizer(t) {
+  S.tokenizer = t;
+  setSeg("tokSeg", t);
+  $("mergeRow").hidden = t !== "bpe";
+  $("bpeDetails").hidden = t !== "bpe";
+  schedulePrepare();
+}
+
+function dataBody() {
+  return {
+    mode: S.mode,
+    pairs: S.mode === "pairs" ? S.pairs : [],
+    text: S.mode === "text" ? S.text : "",
+    tokenizer: S.tokenizer,
+    merges: slider("merges"),
+    block_size: slider("block"),
+  };
+}
+
+const schedulePrepare = debounce(async () => {
+  try {
+    const r = await api("/api/prepare", dataBody());
+    S.vocab = r.vocab_size;
+    renderTokenizer(r);
+    $("trainMsg").textContent = "";
+  } catch (e) {
+    $("tokStats").innerHTML = "";
+    $("tokPreview").innerHTML = `<span class="muted">${e.message}</span>`;
+    $("windowView").innerHTML = "";
+  }
+  updateParamHint();
+}, 350);
+
+function renderTokenizer(r) {
+  const stat = (v, l) => `<div class="stat"><b>${v.toLocaleString("tr")}</b><span>${l}</span></div>`;
+  $("tokStats").innerHTML = stat(r.chars, "karakter") + stat(r.tokens, "token") + stat(r.vocab_size, "sözlük") + stat(r.merges, "birleştirme");
+
+  const prev = $("tokPreview");
+  prev.innerHTML = "";
+  r.sequences.forEach((seq) => {
+    seq.forEach(([id, t]) => prev.appendChild(chip(id, t)));
+    const br = document.createElement("span");
+    br.className = "chip-sep";
+    prev.appendChild(br);
+  });
+
+  const w = $("windowView");
+  w.innerHTML = "";
+  const n = Math.min(r.window_x.length, 40);
+  const lbls = ["girdi", "", "hedef"];
+  lbls.forEach((l) => { const d = document.createElement("div"); d.className = "lbl"; d.textContent = l; w.appendChild(d); });
+  for (let i = 0; i < n; i++) {
+    w.appendChild(chip(...r.window_x[i]));
+    const a = document.createElement("div");
+    a.className = "arrowcell";
+    a.textContent = "↓";
+    w.appendChild(a);
+    w.appendChild(chip(...r.window_y[i]));
+  }
+
+  const bpe = $("bpeTokens");
+  bpe.innerHTML = "";
+  r.learned_tokens.forEach((t, i) => bpe.appendChild(chip(1000 + i, t)));
+}
+
+function estimateParams() {
+  const V = S.vocab || 100, C = slider("embd"), B = slider("block"), L = slider("layers");
+  return V * C + B * C + L * (12 * C * C + 13 * C) + 2 * C + C * V;
+}
+
+function updateParamHint() {
+  if (!$("paramHint")) return;
+  const heads = slider("heads"), embd = slider("embd");
+  const bad = embd % heads !== 0;
+  $("paramHint").innerHTML = bad
+    ? `<span style="color:var(--bad)">Embedding (${embd}) head sayısına (${heads}) tam bölünmeli.</span>`
+    : `≈ <b>${estimateParams().toLocaleString("tr")}</b> parametre. (GPT-2 küçük: 124 milyon, GPT-4 sınıfı: yüz milyarlar.) Her head ${embd / heads} boyutlu.`;
+}
+
+async function train(reset) {
+  $("trainMsg").textContent = "";
+  try {
+    const r = await api("/api/train", {
+      ...dataBody(),
+      reset,
+      n_layer: slider("layers"),
+      n_head: slider("heads"),
+      n_embd: slider("embd"),
+      steps: slider("steps"),
+      lr: LR_VALUES[slider("lr") - 1],
+      batch_size: slider("batch"),
+      delay_ms: slider("delay"),
+    });
+    S.trained = true;
+    $("modelInfo").textContent = `${r.params.toLocaleString("tr")} parametre`;
+    $("candidates").innerHTML = "";
+    $("teachBox").hidden = true;
+    poll();
+  } catch (e) {
+    $("trainMsg").textContent = e.message;
+  }
+}
+
+function setStatus(status, job) {
+  const pill = $("statusPill");
+  pill.className = `pill ${status === "training" ? "training" : status === "ready" ? "ready" : "idle"}`;
+  pill.textContent = status === "training" ? (job === "learn" ? "öğreniyor…" : "eğitiliyor…") : status === "ready" ? "hazır" : "model yok";
+  const busy = status === "training";
+  $("trainReset").disabled = busy;
+  $("trainMore").disabled = busy || !S.trained;
+  $("stopBtn").hidden = !busy;
+  $("genBtn").disabled = busy || !S.trained;
+  $("teachBtn").disabled = busy;
+}
+
+let pollTimer = null;
+let lastLivePredict = 0;
+
+async function poll() {
+  clearTimeout(pollTimer);
+  let st;
+  try {
+    st = await api("/api/state");
+  } catch {
+    pollTimer = setTimeout(poll, 2000);
+    return;
+  }
+  const wasTraining = S.status === "training";
+  S.status = st.status;
+  S.job = st.job;
+  S.probe = st.probe;
+  S.trained = !!st.config;
+  setStatus(st.status, st.job);
+  if (st.params) $("modelInfo").textContent = `${st.params.toLocaleString("tr")} parametre · ${st.total_steps.toLocaleString("tr")} adım eğitildi · ${st.learned} sohbetten öğrenilen`;
+  $("progressBar").style.width = st.steps ? `${(100 * st.step) / st.steps}%` : "0";
+  drawLoss(st.losses);
+  $("probeLabel").textContent = st.probe ? `“${st.probe}” için modelin cevabı` : "örnek";
+  $("probeOut").textContent = st.sample;
+
+  if (st.status === "training" && performance.now() - lastLivePredict > 600) {
+    lastLivePredict = performance.now();
+    refreshPredict();
+  }
+  if (wasTraining && st.status === "ready") refreshPredict();
+  if (st.last_learn) showLearn(st.last_learn);
+
+  pollTimer = setTimeout(poll, st.status === "training" ? 250 : 2500);
+}
+
+function drawLoss(losses) {
+  const c = $("lossChart");
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth, h = c.clientHeight;
+  c.width = w * dpr;
+  c.height = h * dpr;
+  const ctx = c.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#7c8aa5";
+  ctx.font = "11px Inter, system-ui";
+  if (!losses.length) {
+    ctx.fillText("Loss (hata) eğrisi eğitim başlayınca burada çizilecek", 8, h / 2);
+    return;
+  }
+  const logs = losses.map((v) => Math.log(Math.max(v, 1e-4)));
+  const lo = Math.min(...logs), hi = Math.max(...logs) + 1e-6;
+  const X = (i) => 34 + (i / Math.max(1, logs.length - 1)) * (w - 42);
+  const Y = (v) => 10 + (1 - (v - lo) / (hi - lo)) * (h - 26);
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, "rgba(34,211,238,.35)");
+  grad.addColorStop(1, "rgba(34,211,238,0)");
+  ctx.beginPath();
+  logs.forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))));
+  ctx.lineTo(X(logs.length - 1), h - 16);
+  ctx.lineTo(X(0), h - 16);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.beginPath();
+  logs.forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))));
+  ctx.strokeStyle = "#22d3ee";
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.fillStyle = "#7c8aa5";
+  ctx.fillText(Math.exp(hi).toFixed(2), 2, 14);
+  ctx.fillText(Math.exp(lo).toFixed(3), 2, h - 18);
+  ctx.fillText(`loss: ${losses.at(-1).toFixed(4)}  (düştükçe model daha iyi tahmin ediyor)`, 34, h - 2);
+}
+
+function showTrace(tr) {
+  $("netEmpty").hidden = true;
+  net.setTrace(tr);
+  renderAttention(tr);
+  renderNextBars(tr.outputs, tr.chosen);
+}
+
+async function refreshPredict() {
+  if (!S.trained) return;
+  const prompt = $("promptInput").value || S.probe;
+  try {
+    const tr = await api("/api/predict", { prompt });
+    if (S.playing) return;
+    showTrace(tr);
+    const pt = tr.prompt_tokens;
+    $("promptTokens").textContent = $("promptInput").value ? `${pt.length} token: ${pt.map((t) => tokenLabel(t[1])).join(" | ")}` : "";
+    const warn = $("unknownWarn");
+    warn.hidden = !tr.unknown.length;
+    warn.textContent = `Model şu karakterleri hiç görmedi, yok sayılıyor: ${tr.unknown.join(" ")}`;
+  } catch {}
+}
+
+function renderNextBars(outputs, chosen) {
+  const box = $("nextBars");
+  box.innerHTML = "";
+  outputs.slice(0, 8).forEach(([id, t, p]) => {
+    const el = document.createElement("div");
+    el.className = `bar ${chosen && chosen[0] === id ? "top" : ""}`;
+    el.innerHTML = `<div class="fill" style="width:${p * 100}%"></div><span></span><span>%${(p * 100).toFixed(1)}</span>`;
+    el.children[1].textContent = tokenLabel(t);
+    box.appendChild(el);
+  });
+}
+
+function renderAttention(tr) {
+  const view = $("attnView");
+  view.innerHTML = "";
+  const maxT = 18;
+  const ctx = tr.context.slice(-maxT);
+  tr.layers.forEach((layer, l) => {
+    const wrap = document.createElement("div");
+    wrap.className = "attn-layer";
+    wrap.innerHTML = `<div class="t">Katman ${l + 1}</div>`;
+    const grid = document.createElement("div");
+    grid.className = "attn-grid";
+    grid.style.gridTemplateColumns = `auto repeat(${ctx.length}, 22px)`;
+    layer.attention.forEach((head, h) => {
+      const lbl = document.createElement("div");
+      lbl.className = "attn-rowlbl";
+      lbl.textContent = `h${h + 1}`;
+      grid.appendChild(lbl);
+      head.slice(-ctx.length).forEach((w, i) => {
+        const cell = document.createElement("div");
+        cell.className = "attn-cell";
+        cell.style.background = `rgba(167,139,250,${0.06 + Math.min(1, w) * 0.94})`;
+        cell.title = `${tokenLabel(ctx[i][1])}: %${(w * 100).toFixed(1)}`;
+        grid.appendChild(cell);
+      });
+    });
+    grid.appendChild(document.createElement("div"));
+    ctx.forEach(([, t]) => {
+      const d = document.createElement("div");
+      d.className = "attn-tok";
+      d.textContent = tokenLabel(t);
+      grid.appendChild(d);
+    });
+    wrap.appendChild(grid);
+    view.appendChild(wrap);
+  });
+}
+
+async function generate() {
+  const prompt = $("promptInput").value.trim();
+  if (!prompt) return;
+  $("genBtn").disabled = true;
+  try {
+    const r = await api("/api/generate", { prompt, n: 3, temperature: Number($("temp").value) });
+    S.candidates = r.candidates;
+    S.candidatePrompt = prompt;
+    renderCandidates();
+    $("teachBox").hidden = false;
+    $("teachInput").value = "";
+    $("learnResult").hidden = true;
+    if (r.candidates.length) playCandidate(0);
+  } catch (e) {
+    $("trainMsg").textContent = e.message;
+  } finally {
+    $("genBtn").disabled = S.status === "training";
+  }
+}
+
+function renderCandidates() {
+  const box = $("candidates");
+  box.innerHTML = "";
+  S.candidates.forEach((c, i) => {
+    const el = document.createElement("div");
+    el.className = "cand";
+    el.innerHTML = `
+      <div class="meta"><span>cevap ${i + 1} ${c.greedy ? "· en olası yol" : `· örneklendi (sıcaklık ${c.temperature})`}</span><span>güven %${(c.confidence * 100).toFixed(0)}</span></div>
+      <div class="conf"><div style="width:${c.confidence * 100}%"></div></div>
+      <div class="text chips"></div>
+      <div class="actions"><button class="ghost play">▶ ağda izle</button><button class="ghost good">✓ doğru bu</button></div>`;
+    const text = el.querySelector(".text");
+    c.tokens.forEach(([id, t]) => text.appendChild(chip(id, t)));
+    if (!c.tokens.length) text.innerHTML = `<span class="muted">(boş cevap)</span>`;
+    el.querySelector(".play").onclick = () => playCandidate(i);
+    el.querySelector(".good").onclick = () => learn(S.candidatePrompt, c.text);
+    box.appendChild(el);
+  });
+}
+
+async function playCandidate(i) {
+  const token = ++S.playToken;
+  const c = S.candidates[i];
+  const cards = document.querySelectorAll(".cand");
+  cards.forEach((el, j) => el.classList.toggle("playing", j === i));
+  const textEl = cards[i].querySelector(".text");
+  const r = await api("/api/replay", { prompt: S.candidatePrompt, ids: c.tokens.map((t) => t[0]) });
+  S.playing = true;
+  textEl.innerHTML = "";
+  for (const step of r.steps) {
+    if (token !== S.playToken) return;
+    showTrace(step);
+    if (step.chosen[1] !== "<end>") textEl.appendChild(chip(step.chosen[0], step.chosen[1], "pop"));
+    await new Promise((res) => setTimeout(res, 420));
+  }
+  if (token === S.playToken) {
+    S.playing = false;
+    cards[i].classList.remove("playing");
+  }
+}
+
+async function learn(prompt, answer) {
+  if (!prompt || !answer) return;
+  S.playToken++;
+  S.playing = false;
+  try {
+    const r = await api("/api/learn", { prompt, answer });
+    S.lastLearnShown = null;
+    showLearn({ prompt, answer, before: r.before, done: false });
+    poll();
+  } catch (e) {
+    const box = $("learnResult");
+    box.hidden = false;
+    box.style.borderColor = "rgba(251,113,133,.4)";
+    box.textContent = e.message;
+  }
+}
+
+function showLearn(l) {
+  const key = JSON.stringify(l);
+  if (key === S.lastLearnShown) return;
+  S.lastLearnShown = key;
+  const box = $("learnResult");
+  box.hidden = false;
+  box.style.borderColor = "";
+  const bar = (label, p, color) => `
+    <div class="pbar"><span style="width:70px">${label}</span>
+      <div class="track"><div style="width:${p * 100}%;background:${color}"></div></div>
+      <span>%${(p * 100).toFixed(1)}</span></div>`;
+  box.innerHTML = `
+    <div><b>“${escapeHtml(l.prompt)}”</b> → <b>“${escapeHtml(l.answer)}”</b> ${l.done ? "öğrenildi ✓" : "öğreniliyor… (ağırlıklar gerçekten güncelleniyor)"}</div>
+    <div class="muted small" style="margin-top:4px">Bu cevabın token başına ortalama olasılığı:</div>
+    ${bar("önce", l.before, "var(--bad)")}
+    ${l.done ? bar("sonra", l.after, "var(--good)") : ""}
+    ${l.done ? `<div class="small">Şimdi en olası cevap: <span class="mono" style="color:var(--accent)">${escapeHtml(l.new_answer)}</span></div>` : ""}`;
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+async function restore() {
+  try {
+    const s = await api("/api/session");
+    if (s.config) {
+      S.trained = true;
+      const d = s.data;
+      if (d.mode === "pairs" && d.pairs.length) S.pairs = d.pairs;
+      if (d.mode === "text") S.text = d.text;
+      $("textInput").value = S.text;
+      renderPairs();
+      setMode(d.mode, false);
+      setTokenizer(d.tokenizer);
+      const tc = s.train_cfg || {};
+      setSliders({
+        block: s.config.block_size, layers: s.config.n_layer, heads: s.config.n_head, embd: s.config.n_embd,
+        steps: tc.steps, batch: tc.batch_size, delay: tc.delay_ms, merges: d.merges,
+        lr: tc.lr ? LR_VALUES.indexOf(Number(tc.lr)) + 1 || 3 : 3,
+      });
+      await poll();
+      refreshPredict();
+      return;
+    }
+  } catch {}
+  renderPairs();
+  setMode("pairs");
+  poll();
+}
+
+bindSlider("block", "blockVal");
+bindSlider("layers", "layerVal");
+bindSlider("heads", "headVal");
+bindSlider("embd", "embdVal");
+bindSlider("steps", "stepsVal", (v) => v.toLocaleString("tr"));
+bindSlider("lr", "lrVal", (v) => LR_VALUES[v - 1]);
+bindSlider("batch", "batchVal");
+bindSlider("delay", "delayVal", (v) => (v ? `${v} ms/adım` : "kapalı"));
+bindSlider("merges", "mergesVal");
+$("merges").addEventListener("input", schedulePrepare);
+$("block").addEventListener("input", schedulePrepare);
+$("temp").addEventListener("input", () => ($("tempVal").textContent = $("temp").value));
+
+document.querySelectorAll("#modeSeg button").forEach((b) => (b.onclick = () => setMode(b.dataset.v)));
+document.querySelectorAll("#tokSeg button").forEach((b) => (b.onclick = () => setTokenizer(b.dataset.v)));
+$("addPair").onclick = () => { S.pairs.push(["", ""]); renderPairs(); $("pairList").lastChild.querySelector("input").focus(); };
+$("textInput").addEventListener("input", (e) => { S.text = e.target.value; updateTextStats(); schedulePrepare(); });
+$("fileInput").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  S.text = await f.text();
+  $("textInput").value = S.text;
+  updateTextStats();
+  schedulePrepare();
+});
+$("loadSample").onclick = async () => {
+  const r = await api("/api/sample/masal");
+  S.text = r.text;
+  $("textInput").value = r.text;
+  updateTextStats();
+  schedulePrepare();
+};
+$("trainReset").onclick = () => train(true);
+$("trainMore").onclick = () => train(false);
+$("stopBtn").onclick = () => api("/api/stop", {});
+$("genBtn").onclick = generate;
+$("promptInput").addEventListener("input", debounce(() => { S.playToken++; S.playing = false; refreshPredict(); }, 120));
+$("promptInput").addEventListener("keydown", (e) => { if (e.key === "Enter") generate(); });
+$("teachBtn").onclick = () => learn(S.candidatePrompt || $("promptInput").value.trim(), $("teachInput").value.trim());
+$("teachInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("teachBtn").click(); });
+
+function updateTextStats() {
+  $("textStats").textContent = `${S.text.length.toLocaleString("tr")} karakter`;
+}
+
+restore();

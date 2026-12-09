@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kai — canlı dil modeli</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">k<span>ai</span></div>
+    <div class="tagline">küçük ama gerçek bir GPT — eğit, konuş, öğret</div>
+  </div>
+  <div class="topinfo">
+    <span id="modelInfo" class="muted"></span>
+    <span id="statusPill" class="pill idle">model yok</span>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="sidebar">
+    <section class="card">
+      <div class="card-head"><span class="num">1</span><h2>Veri</h2></div>
+      <div class="seg" id="modeSeg">
+        <button data-v="pairs" class="on">Soru → Cevap</button>
+        <button data-v="text">Metin / Kitap</button>
+      </div>
+      <div id="pairsBox">
+        <p class="hint">Her satır bir örnek. Arka planda hepsi tek bir metne dönüşür: <code>soru<b>→</b>cevap<b>⏹</b></code></p>
+        <div id="pairList" class="pair-list"></div>
+        <button class="ghost small" id="addPair">+ örnek ekle</button>
+      </div>
+      <div id="textBox" hidden>
+        <p class="hint">Bir kitap ya da düz metin ver. Model, metnin bir sonraki parçasını tahmin etmeyi öğrenir. Boş satırlar paragrafları ayırır.</p>
+        <textarea id="textInput" rows="9" placeholder="Metni buraya yapıştır…"></textarea>
+        <div class="row">
+          <label class="ghost small file">.txt yükle<input type="file" id="fileInput" accept=".txt,text/plain"></label>
+          <button class="ghost small" id="loadSample">örnek masal</button>
+          <span id="textStats" class="muted small"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="num">2</span><h2>Tokenizer</h2></div>
+      <div class="seg" id="tokSeg">
+        <button data-v="char" class="on">Karakter</button>
+        <button data-v="bpe">BPE (alt kelime)</button>
+      </div>
+      <div id="mergeRow" class="slider-row" hidden>
+        <label>Birleştirme sayısı <b id="mergesVal">150</b></label>
+        <input type="range" id="merges" min="10" max="800" step="10" value="150">
+      </div>
+      <div id="tokStats" class="stats"></div>
+      <div class="sub">Metin → token'lar <span class="muted">(aynı renk = aynı token ID)</span></div>
+      <div id="tokPreview" class="chips scroll"></div>
+      <div class="sub">Model tam olarak şunu öğreniyor</div>
+      <p class="hint">Her konumda: <i>şu ana kadarki token'lara bakıp sonrakini tahmin et.</i> Hedef satırı, girdi satırının bir sola kaymış hâlidir.</p>
+      <div id="windowView" class="window scroll"></div>
+      <details id="bpeDetails" hidden>
+        <summary>BPE'nin öğrendiği parçalar</summary>
+        <div id="bpeTokens" class="chips"></div>
+      </details>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="num">3</span><h2>Model (GPT)</h2></div>
+      <div class="grid2">
+        <div class="slider-row"><label>Bağlam <b id="blockVal"></b></label><input type="range" id="block" min="8" max="128" step="8"></div>
+        <div class="slider-row"><label>Katman <b id="layerVal"></b></label><input type="range" id="layers" min="1" max="4" step="1"></div>
+        <div class="slider-row"><label>Head <b id="headVal"></b></label><input type="range" id="heads" min="1" max="8" step="1"></div>
+        <div class="slider-row"><label>Embedding <b id="embdVal"></b></label><input type="range" id="embd" min="16" max="128" step="16"></div>
+      </div>
+      <p class="hint" id="paramHint"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="num">4</span><h2>Eğitim</h2></div>
+      <div class="grid2">
+        <div class="slider-row"><label>Adım <b id="stepsVal"></b></label><input type="range" id="steps" min="100" max="10000" step="100"></div>
+        <div class="slider-row"><label>Öğrenme hızı <b id="lrVal"></b></label><input type="range" id="lr" min="1" max="5" step="1"></div>
+        <div class="slider-row"><label>Batch <b id="batchVal"></b></label><input type="range" id="batch" min="8" max="128" step="8"></div>
+        <div class="slider-row"><label>Yavaş çekim <b id="delayVal"></b></label><input type="range" id="delay" min="0" max="60" step="5"></div>
+      </div>
+      <div class="row buttons">
+        <button class="primary" id="trainReset">Sıfırdan eğit</button>
+        <button class="ghost" id="trainMore">Eğitime devam</button>
+        <button class="danger" id="stopBtn" hidden>Durdur</button>
+      </div>
+      <div class="progress"><div id="progressBar"></div></div>
+      <canvas id="lossChart" height="120"></canvas>
+      <div class="probe"><span class="muted" id="probeLabel">örnek</span><div id="probeOut" class="mono"></div></div>
+      <div id="trainMsg" class="msg"></div>
+    </section>
+  </aside>
+
+  <section class="workspace">
+    <section class="card net-card">
+      <div class="card-head">
+        <h2>Sinir ağı — canlı</h2>
+        <div class="legend">
+          <span><i class="dot pos"></i>pozitif aktivasyon</span>
+          <span><i class="dot neg"></i>negatif</span>
+          <span><i class="line"></i>sinyal akışı (aktivasyon × ağırlık)</span>
+        </div>
+      </div>
+      <div class="net-wrap">
+        <canvas id="netCanvas"></canvas>
+        <div id="netEmpty" class="net-empty">Modeli eğit, sonra aşağıya bir şey yaz: aktif nöronlar burada yanacak.</div>
+        <div id="tooltip" class="tooltip" hidden></div>
+      </div>
+      <div class="attn-head">
+        <h3>Dikkat (attention)</h3>
+        <span class="muted small">Son token, tahmin yaparken önceki token'ların hangisine bakıyor?</span>
+      </div>
+      <div id="attnView" class="attn-view"></div>
+    </section>
+
+    <section class="card chat-card">
+      <div class="card-head"><h2 id="chatTitle">Konuş ve öğret</h2></div>
+      <div class="prompt-row">
+        <input id="promptInput" placeholder="bir şey yaz… (örn. selam)" autocomplete="off">
+        <button class="primary" id="genBtn">3 cevap üret</button>
+      </div>
+      <div class="row small-controls">
+        <span class="muted small">Sıcaklık (çeşitlilik)</span>
+        <input type="range" id="temp" min="0.1" max="1.5" step="0.1" value="0.8">
+        <b id="tempVal" class="small">0.8</b>
+        <span class="muted small" id="promptTokens"></span>
+      </div>
+      <div id="unknownWarn" class="warn" hidden></div>
+      <div class="next-token">
+        <div class="sub">Sıradaki token tahmini <span class="muted">(yazdıkça değişir)</span></div>
+        <div id="nextBars" class="bars"></div>
+      </div>
+      <div id="candidates" class="candidates"></div>
+      <div id="teachBox" class="teach" hidden>
+        <div class="sub">Hiçbiri doğru değil mi? Doğrusunu yaz:</div>
+        <div class="prompt-row">
+          <input id="teachInput" placeholder="doğru cevap…" autocomplete="off">
+          <button class="ghost" id="teachBtn">Bunu öğret</button>
+        </div>
+      </div>
+      <div id="learnResult" class="learn-result" hidden></div>
+    </section>
+  </section>
+</main>
+<script src="network.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
