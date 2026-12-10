@@ -70,9 +70,17 @@ def read_checkpoint(path):
     return ck
 
 
+END_MARK = re.compile(r"\s*(?:<end>|⏹)\s*")
+
+
 def paragraphs(text):
-    parts = re.split(r"\n\s*\n", text[:MAX_TEXT_CHARS])
-    return [re.sub(r"\s*\n\s*", " ", p).strip() for p in parts if p.strip()]
+    out = []
+    for part in re.split(r"\n\s*\n", text[:MAX_TEXT_CHARS]):
+        for seg in END_MARK.split(part):
+            seg = re.sub(r"\s*\n\s*", " ", seg).strip()
+            if seg:
+                out.append(seg)
+    return out
 
 
 def clean_data(raw):

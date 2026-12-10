@@ -737,6 +737,17 @@ $("modelUpload").addEventListener("change", async (e) => {
 });
 $("hubPush").onclick = hubPush;
 $("hubList").onclick = hubList;
+$("bulkToggle").onclick = () => { $("bulkBox").hidden = !$("bulkBox").hidden; };
+$("bulkInput").addEventListener("input", updateBulkInfo);
+$("bulkAdd").onclick = () => {
+  const pairs = updateBulkInfo();
+  S.pairs = $("bulkReplace").checked ? pairs : S.pairs.filter(([q, a]) => q.trim() || a.trim()).concat(pairs);
+  renderPairs();
+  schedulePrepare();
+  $("bulkInput").value = "";
+  updateBulkInfo();
+  $("bulkBox").hidden = true;
+};
 $("trainReset").onclick = () => train(true);
 $("trainMore").onclick = () => train(false);
 $("stopBtn").onclick = () => api("/api/stop", {});
@@ -858,6 +869,43 @@ async function hubList() {
     box.innerHTML = "";
     modelsMsg(e.message);
   }
+}
+
+const QUESTION_PREFIX = /^(soru|s|q|question|kullanıcı|user|ben|insan)\s*[:：]\s*/i;
+const ANSWER_PREFIX = /^(cevap|c|a|answer|yanıt|ai|bot|asistan|assistant|model|kai)\s*[:：]\s*/i;
+const PAIR_ARROW = /\s*(?:=>|->|→)\s*/;
+
+function parsePairs(text) {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.some((l) => PAIR_ARROW.test(l))) {
+    return lines.filter((l) => PAIR_ARROW.test(l)).map((l) => {
+      const [q, ...rest] = l.split(PAIR_ARROW);
+      return [q.trim(), rest.join(" ").trim()];
+    }).filter(([q, a]) => q && a);
+  }
+  if (lines.some((l) => QUESTION_PREFIX.test(l))) {
+    const pairs = [];
+    let q = null, a = null;
+    const flush = () => { if (q && a) pairs.push([q, a]); q = a = null; };
+    for (const l of lines) {
+      if (QUESTION_PREFIX.test(l)) { flush(); q = l.replace(QUESTION_PREFIX, ""); }
+      else if (ANSWER_PREFIX.test(l) && q !== null) a = (a ? a + " " : "") + l.replace(ANSWER_PREFIX, "");
+      else if (a !== null) a += " " + l;
+      else if (q !== null) q += " " + l;
+    }
+    flush();
+    return pairs;
+  }
+  const pairs = [];
+  for (let i = 0; i + 1 < lines.length; i += 2) pairs.push([lines[i], lines[i + 1]]);
+  return pairs;
+}
+
+function updateBulkInfo() {
+  const pairs = parsePairs($("bulkInput").value);
+  $("bulkInfo").textContent = $("bulkInput").value.trim() ? `${pairs.length} soru-cevap bulundu` : "";
+  $("bulkAdd").disabled = !pairs.length;
+  return pairs;
 }
 
 function updateTextStats() {

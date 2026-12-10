@@ -46,6 +46,8 @@ Veri kartındaki **Eğitimde kullan** kutucuklarıyla soru-cevapları ve metni a
 - Metinde sözlükte olmayan karakterler varsa sözlük büyütülür; embedding ve çıkış katmanına yeni satırlar eklenir.
 - Loss grafiğinde her eğitim aşaması kesikli bir çizgiyle işaretlenir.
 
+**Durma sinyali:** model `<end>` (⏹) token'ını ürettiğinde susar. Soru-cevap modunda her cevabın sonuna otomatik eklenir. Metinde ise boş satırlarda ya da senin yazdığın `<end>` işaretinde konur: `karpuz alayım mı? Olur, al. <end>`. İşaret yoksa model cevaptan sonra bir sonraki soruya geçer. Soru-cevapların bir metin hâlindeyse *metinden toplu ekle* ile yapıştırabilirsin (`S:`/`C:`, `=>` ya da alt alta satırlar).
+
 Sohbet kartındaki **Soru → cevap / Metin devamı** seçimi, girdinin modele nasıl verileceğini belirler.
 
 Gerçek LLM'lerde sıra genelde tersidir: önce büyük metinle ön eğitim (*pretraining*), sonra soru-cevapla ince ayar (*fine-tuning*).

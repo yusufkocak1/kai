@@ -33,12 +33,28 @@
         <label class="check"><input type="checkbox" id="useText" checked> Metin <b id="textCount"></b></label>
       </div>
       <div id="pairsBox">
-        <p class="hint">Her satır bir örnek. Arka planda hepsi tek bir metne dönüşür: <code>soru<b>→</b>cevap<b>⏹</b></code></p>
+        <p class="hint">Her satır bir örnek. Arka planda hepsi tek bir metne dönüşür: <code>soru<b>→</b>cevap<b>⏹</b></code>. Sondaki <b>⏹</b> durma sinyalidir: model cevabı bitirince onu üretmeyi, üretince de durmayı öğrenir.</p>
         <div id="pairList" class="pair-list"></div>
-        <button class="ghost small" id="addPair">+ örnek ekle</button>
+        <div class="row">
+          <button class="ghost small" id="addPair">+ örnek ekle</button>
+          <button class="ghost small" id="bulkToggle">metinden toplu ekle</button>
+        </div>
+        <div id="bulkBox" class="bulk" hidden>
+          <p class="hint">Soru-cevaplarını yapıştır. Şu biçimlerden biri olabilir:<br>
+            <code>karpuz alayım mı? => Olur, al.</code> (her satırda bir çift; <code>=&gt;</code>, <code>-&gt;</code> ya da <code>→</code>)<br>
+            <code>S: karpuz alayım mı?</code> / <code>C: Olur, al.</code> (Soru/Cevap, Q/A, Ben/AI gibi önekler)<br>
+            ya da önek olmadan alt alta: bir satır soru, bir satır cevap.</p>
+          <textarea id="bulkInput" rows="7" placeholder="S: karpuz alayım mı?&#10;C: Olur, al.&#10;S: ne kadar alayım?&#10;C: Bir tane yeter."></textarea>
+          <div class="row">
+            <span id="bulkInfo" class="muted small"></span>
+            <label class="check"><input type="checkbox" id="bulkReplace"> mevcut örneklerin yerine koy</label>
+            <button class="primary small" id="bulkAdd" disabled>Ekle</button>
+          </div>
+        </div>
       </div>
       <div id="textBox" hidden>
         <p class="hint">Bir kitap ya da düz metin ver. Model, metnin bir sonraki parçasını tahmin etmeyi öğrenir. Boş satırlar paragrafları ayırır.</p>
+        <p class="hint"><b>Durma sinyali:</b> modelin nerede susacağını sen belirlemek istiyorsan cevabın bittiği yere <code>&lt;end&gt;</code> yaz (ya da boş satır bırak). Model o noktada <b>⏹</b> üretmeyi öğrenir ve sohbette orada durur. Örn: <code>karpuz alayım mı? Olur, al. &lt;end&gt;</code></p>
         <textarea id="textInput" rows="9" placeholder="Metni buraya yapıştır…"></textarea>
         <div class="row">
           <label class="ghost small file">.txt yükle<input type="file" id="fileInput" accept=".txt,text/plain"></label>

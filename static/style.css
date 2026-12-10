@@ -247,3 +247,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .model-row a { color: var(--text); text-decoration: none; border: 1px solid var(--border); border-radius: 10px; font-weight: 600; }
 .hint code { white-space: nowrap; }
 .hub-row { margin-bottom: 8px; }
+
+.bulk { margin-top: 10px; padding: 10px; border: 1px dashed rgba(148,163,184,.25); border-radius: 10px; }
+.bulk .row { margin-top: 8px; justify-content: space-between; }
+.bulk .hint code { white-space: normal; }
