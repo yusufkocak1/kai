@@ -164,6 +164,20 @@ python pretrain/sample.py --run runs/tr25m --prompt "İstanbul'da bir gün"
 | `100m` | 100M | 1024 | 2B | ~1 gün |
 | `500m` | 450M | 1024 | 9B | ~2 hafta (`--checkpointing --batch 4 --accum 32`) |
 
+**SFT: soru-cevap öğretmek** (`sft.py`). Ön eğitimden çıkan model yalnızca metni sürdürür. SFT ona sohbet biçimini öğretir:
+
+```bash
+python pretrain/sft.py --base runs/tr25m --out runs/tr25m-sft
+python pretrain/sample.py --run runs/tr25m-sft --chat
+```
+
+- Tokenizer'a iki yeni özel token eklenir: `<|user|>` ve `<|assistant|>`. Embedding tablosu buna göre büyütülür.
+- Örnek biçimi: `<|user|>` soru `<|assistant|>` cevap `<|endoftext|>`.
+- Loss yalnızca cevap token'larından alınır. Model soruyu yazmayı değil, cevap vermeyi öğrenir.
+- Veri: [Türkçe Alpaca](https://huggingface.co/datasets/TFLai/Turkish-Alpaca) (~52 bin talimat, Apache-2.0) ve kai'nin kendi verisinden 15 bin soru. `--sources alpaca,merve,kai` ile [merve/turkish_instructions](https://huggingface.co/datasets/merve/turkish_instructions) de eklenebilir.
+- Script başta ve her 200 adımda aynı 4 soruyu sorar. Böylece önce/sonra farkını kendin görürsün.
+- Beklenti: 25M model biçimi öğrenir, ama bilgisi az olduğu için içerik çoğu zaman yanlış olur. Bilgi, modelin büyüklüğü ve gördüğü veri miktarıyla gelir.
+
 Belleğin yetmezse `--batch` değerini düşür, `--accum` değerini aynı oranda artır. Linux/WSL'de `--compile` ile hız ~1,3 kat artar.
 
 ## Modelleri saklamak
@@ -187,7 +201,7 @@ Açık model her eğitimden ve her öğretmeden sonra `checkpoints/<isim>.pt` do
 | `static/` | Arayüz ve canlı ağ görselleştirmesi |
 | `tools/make_dataset.py` | ~100 bin soru-cevaplık hazır veriyi kurallarla üretir (`data/kai_100k.txt`) |
 | `pretrained/` | Repoyla gelen hazır eğitilmiş model; ilk açılışta *Modeller* listesine eklenir |
-| `pretrain/` | Sıfırdan Türkçe ön eğitim: veri + tokenizer (`prepare.py`), eğitim (`train.py`), metin üretme (`sample.py`) |
+| `pretrain/` | Sıfırdan Türkçe ön eğitim: veri + tokenizer (`prepare.py`), eğitim (`train.py`), SFT (`sft.py`), metin üretme ve sohbet (`sample.py`) |
 | `turkce-egit.bat` | Windows'ta Türkçe ön eğitimi tek tıkla başlatır |
 | `kai-baslat.bat` | Windows'ta çift tıklayıp çalıştırma |
 | `mini_llm.py` | Ders 0: numpy ile elle backprop yapılan en basit model (`python mini_llm.py`) |

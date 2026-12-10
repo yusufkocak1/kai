@@ -85,7 +85,7 @@ def evaluate(model, batches, iters, ctx):
 
 
 @torch.no_grad()
-def sample(model, tok, prompt, device, ctx, max_new=60, temperature=0.8, top_k=50):
+def sample(model, tok, prompt, device, ctx, max_new=60, temperature=0.8, top_k=50, continuation_only=False):
     model.eval()
     ids = tok.encode(prompt).ids
     eot = tok.token_to_id("<|endoftext|>")
@@ -101,7 +101,7 @@ def sample(model, tok, prompt, device, ctx, max_new=60, temperature=0.8, top_k=5
             break
         x = torch.cat([x, nxt[None]], dim=1)
     model.train()
-    return tok.decode(x[0].tolist())
+    return tok.decode(x[0, len(ids) if continuation_only else 0:].tolist())
 
 
 def main():

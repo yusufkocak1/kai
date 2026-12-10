@@ -51,6 +51,14 @@ if errorlevel 1 (
 echo.
 echo 2) Egitim basliyor: %PRESET%. Durdurmak icin Ctrl+C, devam icin bu dosyayi tekrar calistirin.
 ".venv\Scripts\python.exe" pretrain\train.py --preset %PRESET% --data data_tr --out runs\tr%PRESET%
+if errorlevel 1 (
+    pause
+    exit /b 1
+)
 echo.
-echo Denemek icin: .venv\Scripts\python.exe pretrain\sample.py --run runs\tr%PRESET%
+echo 3) SFT: modele soru-cevap ogretiliyor.
+".venv\Scripts\python.exe" pretrain\sft.py --base runs\tr%PRESET% --out runs\tr%PRESET%-sft
+echo.
+echo Metin devam ettirme: .venv\Scripts\python.exe pretrain\sample.py --run runs\tr%PRESET%
+echo Sohbet:              .venv\Scripts\python.exe pretrain\sample.py --run runs\tr%PRESET%-sft --chat
 pause
