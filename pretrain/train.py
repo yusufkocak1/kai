@@ -42,6 +42,27 @@ def build_model(preset, vocab, block_size=None):
     return model
 
 
+def pick_device():
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
+def autocast_for(device):
+    if device == "cuda":
+        return torch.autocast("cuda", dtype=torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16)
+    if device == "mps":
+        try:
+            with torch.autocast("mps", dtype=torch.bfloat16):
+                torch.ones(2, 2, device="mps") @ torch.ones(2, 2, device="mps")
+            return torch.autocast("mps", dtype=torch.bfloat16)
+        except Exception:
+            return nullcontext()
+    return nullcontext()
+
+
 def make_optimizer(model, lr, wd, device):
     decay = [p for p in model.parameters() if p.dim() >= 2]
     no_decay = [p for p in model.parameters() if p.dim() < 2]
@@ -119,7 +140,7 @@ def main():
     ap.add_argument("--eval-every", type=int, default=250)
     ap.add_argument("--eval-iters", type=int, default=40)
     ap.add_argument("--save-every", type=int, default=500)
-    ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    ap.add_argument("--device", default=pick_device(), help="cuda (NVIDIA), mps (Apple M serisi) ya da cpu")
     ap.add_argument("--compile", action="store_true", help="torch.compile (Linux'ta hız kazandırır)")
     ap.add_argument("--checkpointing", action="store_true", help="bellek azsa: aktivasyonları yeniden hesapla")
     a = ap.parse_args()
@@ -136,11 +157,10 @@ def main():
         torch.backends.cuda.matmul.allow_tf32 = True
         torch.backends.cudnn.allow_tf32 = True
         torch.set_float32_matmul_precision("high")
-        bf16 = torch.cuda.is_bf16_supported()
-        ctx = torch.autocast("cuda", dtype=torch.bfloat16 if bf16 else torch.float16)
-        scaler = torch.amp.GradScaler("cuda", enabled=not bf16)
+        scaler = torch.amp.GradScaler("cuda", enabled=not torch.cuda.is_bf16_supported())
     else:
-        ctx, scaler = nullcontext(), torch.amp.GradScaler("cpu", enabled=False)
+        scaler = torch.amp.GradScaler("cpu", enabled=False)
+    ctx = autocast_for(device)
 
     ckpt_path = out / "ckpt.pt"
     resume = torch.load(ckpt_path, map_location="cpu", weights_only=False) if ckpt_path.exists() else None
@@ -168,6 +188,8 @@ def main():
     step = 0
     if resume:
         opt.load_state_dict(resume["optim"])
+        for g in opt.param_groups:
+            g["fused"] = True if device == "cuda" else None
         step = resume["step"]
     fwd = torch.compile(model) if a.compile else model
 
@@ -212,7 +234,7 @@ def main():
                 eta = (total_steps - step) * tokens_per_step / tps
                 print(f"adım {step:>6}/{total_steps} · loss {loss_sum:.3f} · lr {lr:.2e} · grad {gnorm:.2f} · "
                       f"{tps / 1e3:,.1f}K token/sn · kalan {eta / 3600:.1f} sa", flush=True)
-                log.write(json.dumps({"step": step, "loss": round(loss_sum, 4), "lr": lr, "tok_s": round(tps)}) + "\n")
+                log.write(json.dumps({"step": step, "total": total_steps, "loss": round(loss_sum, 4), "lr": lr, "tok_s": round(tps)}) + "\n")
                 log.flush()
 
             if step % a.eval_every == 0 or step == total_steps:
@@ -230,7 +252,7 @@ def main():
     except KeyboardInterrupt:
         save()
         print(f"\nDurduruldu, {step}. adım kaydedildi. Aynı komutla devam eder.")
-        return
+        sys.exit(130)
 
     print(f"Bitti. Model: {ckpt_path}  ·  Denemek için: python pretrain/sample.py --run {out}")
 

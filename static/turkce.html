@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kai — Türkçe model stüdyosu</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">k<span>ai</span></div>
+    <div class="tagline">Türkçe model stüdyosu — sıfırdan eğittiğin modeli izle ve dene</div>
+  </div>
+  <div class="topinfo">
+    <a class="model-btn link-btn" href="/">← kai'ye dön</a>
+    <span id="deviceInfo" class="muted"></span>
+    <span id="statusPill" class="pill idle">model yok</span>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="sidebar">
+    <section class="card">
+      <div class="card-head"><span class="num">1</span><h2>Eğitimler</h2></div>
+      <p class="hint"><code>turkce-egit</code> ile eğittiğin modeller <code>runs/</code> klasöründe. Eğitim sürerken de açabilirsin: son kaydedilen adım yüklenir.</p>
+      <div id="runRows" class="model-rows"></div>
+      <div id="runsMsg" class="msg"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="num">2</span><h2>Eğitim takibi</h2><span id="liveBadge" class="muted small"></span></div>
+      <div class="seg mini" id="logSeg"></div>
+      <div class="progress mt"><div id="progressBar"></div></div>
+      <canvas id="lossChart" height="170"></canvas>
+      <div class="tr-legend"><span class="sw train"></span>eğitim loss <span class="sw val"></span>doğrulama loss <span class="muted">(görmediği metinde)</span></div>
+      <div class="lora-stats tr-stats">
+        <div class="stat"><b id="stStep">—</b><span>adım</span></div>
+        <div class="stat"><b id="stVal">—</b><span>doğrulama loss</span></div>
+        <div class="stat"><b id="stPpl">—</b><span>perplexity</span></div>
+        <div class="stat"><b id="stSpeed">—</b><span>token/sn</span></div>
+      </div>
+      <p class="hint"><b>Perplexity</b>: model her token'da kaç seçenek arasında kararsız kalıyor gibi davranıyor. Rastgele bir model için sözlük boyutu kadardır (32 bin). Düştükçe model dili daha iyi tahmin ediyor.</p>
+    </section>
+  </aside>
+
+  <section class="workspace">
+    <section class="card">
+      <div class="card-head"><h2>Dene</h2><span id="modelInfo" class="muted small"></span></div>
+      <div id="newerNote" class="msg info" hidden></div>
+      <div class="row space">
+        <div class="seg mini" id="modeSeg"><button data-v="text" class="on">metni sürdür</button><button data-v="chat">sohbet (SFT)</button></div>
+        <span class="row">
+          <label class="muted small">sıcaklık <b id="tempVal"></b></label><input type="range" id="temp" min="0" max="1.5" step="0.1" value="0.8" class="short">
+          <label class="muted small">top-k <b id="topkVal"></b></label><input type="range" id="topk" min="1" max="100" step="1" value="50" class="short">
+        </span>
+      </div>
+      <div class="prompt-row mt"><input id="prompt" placeholder="bir başlangıç yaz… (örn. İstanbul'da bir gün)"><button class="primary" id="genBtn">Üret</button></div>
+      <div id="output" class="tr-output muted">—</div>
+      <details class="tok-details" id="outTokens"><summary>token'lar ve olasılıkları</summary><div class="chips" id="outChips"></div></details>
+      <p class="hint"><b>Sıcaklık 0</b>: her adımda en olası token seçilir, hep aynı metin çıkar. Yükseldikçe daha az olası token'lar da seçilir: metin çeşitlenir ama saçmalama da artar. <b>top-k</b>: sadece en olası k token arasından seçilir.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Sıradaki token</h2><span class="muted small">bir çubuğa tıkla → o token metne eklenir</span></div>
+      <p class="hint">Model metni böyle yazar: her seferinde sadece <b>bir</b> token seçer, onu sona ekler ve tekrar sorar. Burada bu seçimi sen yapıyorsun.</p>
+      <div id="nextBars" class="bars"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Tokenizer</h2><span id="tokStats" class="muted small"></span></div>
+      <p class="hint">Senin tokenizer'ın Türkçe metinle eğitildi, bu yüzden sık ekleri tek parça olarak tanır. Bir cümle yaz ve nasıl bölündüğüne bak.</p>
+      <div class="prompt-row"><input id="tokInput" value="Öğretmenlerimizden aldığımız tavsiyeleri unutmayacağız."></div>
+      <div class="chips mt" id="tokChips"></div>
+    </section>
+  </section>
+</main>
+<script src="turkce.js"></script>
+</body>
+</html>

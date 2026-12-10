@@ -11,14 +11,13 @@ import os
 import random
 import sys
 import time
-from contextlib import nullcontext
 from pathlib import Path
 
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from model import GPT, GPTConfig  # noqa: E402
-from pretrain.train import lr_at, make_optimizer, sample  # noqa: E402
+from pretrain.train import autocast_for, lr_at, make_optimizer, pick_device, sample  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 EOT, USER, ASSISTANT = "<|endoftext|>", "<|user|>", "<|assistant|>"
@@ -119,7 +118,7 @@ def main():
     ap.add_argument("--accum", type=int, default=4)
     ap.add_argument("--lr", type=float, default=0, help="0: ön eğitimin tepe hızının 1/3'ü")
     ap.add_argument("--eval-every", type=int, default=200)
-    ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    ap.add_argument("--device", default=pick_device())
     a = ap.parse_args()
 
     base, out = Path(a.base), Path(a.out)
@@ -146,9 +145,7 @@ def main():
 
     if device == "cuda":
         torch.backends.cuda.matmul.allow_tf32 = True
-        ctx = torch.autocast("cuda", dtype=torch.bfloat16)
-    else:
-        ctx = nullcontext()
+    ctx = autocast_for(device)
 
     rng = random.Random(0)
     examples = []
@@ -174,6 +171,8 @@ def main():
     step = 0
     if resume:
         opt.load_state_dict(resume["optim"])
+        for g in opt.param_groups:
+            g["fused"] = True if device == "cuda" else None
         step = resume["step"]
     pad = tok.token_to_id(EOT)
 
@@ -188,6 +187,8 @@ def main():
                     "args": {**vars(a), "data": str(out), "base": str(base)}}, ckpt_path.with_suffix(".tmp"))
         os.replace(ckpt_path.with_suffix(".tmp"), ckpt_path)
 
+    (out / "config.json").write_text(json.dumps({"preset": base_ck["args"].get("preset"), "params": model.num_params(),
+                                                 "sft": True, **model.cfg.to_dict()}, indent=2))
     log = open(out / "log.jsonl", "a", encoding="utf-8")
     order, cursor = [], 0
     model.train()
@@ -214,7 +215,7 @@ def main():
 
             if step % 10 == 0 or step == 1:
                 print(f"adım {step:>5}/{total_steps} · loss {loss_sum:.3f} · lr {lr:.2e} · {time.time() - t0:.0f} sn", flush=True)
-                log.write(json.dumps({"step": step, "loss": round(loss_sum, 4)}) + "\n")
+                log.write(json.dumps({"step": step, "total": total_steps, "loss": round(loss_sum, 4)}) + "\n")
                 log.flush()
             if step % a.eval_every == 0 or step == total_steps:
                 v = evaluate(model, val, a.batch, pad, device, ctx)
@@ -226,7 +227,7 @@ def main():
     except KeyboardInterrupt:
         save()
         print(f"\nDurduruldu, {step}. adım kaydedildi. Aynı komutla devam eder.")
-        return
+        sys.exit(130)
 
     print(f"Bitti. Sohbet için: python pretrain/sample.py --run {out} --chat")
 

@@ -5,13 +5,12 @@ Etkileşimli: --prompt vermezsen sorar.  SFT'li modelle sohbet: --chat
 """
 import argparse
 import sys
-from contextlib import nullcontext
 from pathlib import Path
 
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from train import sample  # noqa: E402
+from train import autocast_for, pick_device, sample  # noqa: E402
 from sft import ASSISTANT, chat_prompt  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -36,9 +35,9 @@ def main():
     tok = Tokenizer.from_file(str(tok_dir / "tokenizer.json"))
     model = GPT(GPTConfig(**ck["config"]))
     model.load_state_dict(ck["model"])
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = pick_device()
     model.to(device)
-    ctx = torch.autocast("cuda", dtype=torch.bfloat16) if device == "cuda" else nullcontext()
+    ctx = autocast_for(device)
     print(f"{ck['step']}. adımdaki model · {model.num_params() / 1e6:.1f}M parametre")
 
     if a.chat and tok.token_to_id(ASSISTANT) is None:
