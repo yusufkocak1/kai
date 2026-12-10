@@ -9,6 +9,7 @@ from pathlib import Path
 import torch
 from flask import Flask, jsonify, request, send_file, send_from_directory
 
+import hf_lora
 from model import GPT, GPTConfig
 from tokenizer import Tokenizer
 
@@ -22,6 +23,7 @@ REQUIRED_KEYS = {"config", "model", "optimizer", "tokenizer", "data"}
 MAX_TEXT_CHARS = 2_000_000
 
 app = Flask(__name__, static_folder=str(ROOT / "static"), static_url_path="")
+app.register_blueprint(hf_lora.bp)
 
 
 class Engine:

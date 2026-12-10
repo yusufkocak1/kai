@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kai — LoRA stüdyosu</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">k<span>ai</span></div>
+    <div class="tagline">LoRA stüdyosu — hazır bir modele ince ayar yap</div>
+  </div>
+  <div class="topinfo">
+    <a class="model-btn link-btn" href="/">← kai'ye dön</a>
+    <span id="deviceInfo" class="muted"></span>
+    <span id="statusPill" class="pill idle">model yok</span>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="sidebar">
+    <section class="card">
+      <div class="card-head"><span class="num">1</span><h2>Hazır model</h2></div>
+      <p class="hint">Hugging Face'ten önceden eğitilmiş bir model seç. Model bir kere indirilir, sonra bilgisayarında saklanır.</p>
+      <div id="suggested" class="suggested"></div>
+      <input id="repoId" placeholder="kullanici/model, örn. Qwen/Qwen2.5-0.5B-Instruct">
+      <div class="arch">
+        <div class="slider-row"><label>LoRA rank (r) <b id="rVal"></b></label><input type="range" id="r" min="1" max="64" step="1" value="8"></div>
+        <div class="slider-row"><label>alpha <b id="alphaVal"></b></label><input type="range" id="alpha" min="1" max="128" step="1" value="16"></div>
+        <div class="arch-row"><span>Yama nereye?</span>
+          <div class="seg mini" id="targetSeg"><button data-v="attention" class="on">dikkat (q, v)</button><button data-v="all">tüm katmanlar</button></div>
+        </div>
+      </div>
+      <p class="hint"><b>r</b>: yamanın genişliği. Büyüdükçe daha çok şey öğrenebilir ama daha çok parametre eğitilir. <b>alpha / r</b>: yamanın etkisinin ne kadar güçlü olduğu.</p>
+      <div class="row"><button class="primary" id="loadBtn">İndir ve yükle</button></div>
+      <div id="loadMsg" class="msg info"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="num">2</span><h2>Veri</h2></div>
+      <p class="hint">Her örnek bir soru ve cevap. <code>S: soru</code> / <code>C: cevap</code>, <code>soru → cevap</code> ya da alt alta satırlar olabilir. Model sadece <b>cevap</b> kısmından öğrenir (soru kısmının hatası sayılmaz).</p>
+      <textarea id="pairsInput" rows="9" placeholder="S: adın ne&#10;C: Benim adım kai.&#10;&#10;S: seni kim eğitti&#10;C: Beni bu sunumu yapan kişi eğitti."></textarea>
+      <div class="row space"><span id="pairsInfo" class="muted small"></span>
+        <span class="row"><button class="ghost small" id="sampleBtn">örnek veri</button><button class="ghost small" id="kaiSampleBtn">kai verisinden 200</button></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="num">3</span><h2>İnce ayar</h2></div>
+      <div class="sliders">
+        <div class="slider-row"><label>Adım <b id="stepsVal"></b></label><input type="range" id="steps" min="10" max="1000" step="10" value="60"></div>
+        <div class="slider-row"><label>Öğrenme hızı <b id="lrVal"></b></label><input type="range" id="lr" min="0" max="5" step="1" value="3"></div>
+        <div class="slider-row"><label>Batch <b id="batchVal"></b></label><input type="range" id="batch" min="1" max="16" step="1" value="4"></div>
+      </div>
+      <div class="row"><button class="primary" id="trainBtn">İnce ayarı başlat</button><button class="danger" id="stopBtn" disabled>Durdur</button></div>
+      <p class="hint">Küçük veride az adım yeter. Fazla adımda model veriyi ezberler ve bildiği başka şeyleri bozmaya başlar (<b>aşırı öğrenme</b>). Önce/sonra karşılaştırmasıyla bunu görebilirsin.</p>
+      <div class="progress"><div id="progressBar"></div></div>
+      <canvas id="lossChart" height="140"></canvas>
+      <div id="trainMsg" class="msg info"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="num">4</span><h2>Adaptörler</h2></div>
+      <p class="hint">Kaydedilen şey bütün model değil, sadece <b>yama</b>: birkaç MB. Asıl model değişmeden kalır.</p>
+      <div class="prompt-row"><input id="saveName" placeholder="isim, örn. kai-kimlik"><button id="saveBtn">Kaydet</button></div>
+      <div id="adapterList" class="adapter-list"></div>
+    </section>
+  </aside>
+
+  <section class="workspace">
+    <section class="card">
+      <div class="card-head"><h2>LoRA nasıl çalışır?</h2><span class="muted small" id="loraModules"></span></div>
+      <div class="lora-explain">
+        <div class="lora-diagram">
+          <div class="lw"><b>W</b><span>asıl ağırlık<br><i id="wSize">d × d</i><br>🔒 donduruldu</span></div>
+          <div class="op">+</div>
+          <div class="lb"><b>B</b><span id="bSize">d × r</span></div>
+          <div class="op">·</div>
+          <div class="la"><b>A</b><span id="aSize">r × d</span></div>
+        </div>
+        <div class="lora-stats">
+          <div class="stat"><b id="statTotal">—</b><span>toplam parametre</span></div>
+          <div class="stat"><b id="statTrain">—</b><span>eğitilen (yama)</span></div>
+          <div class="stat"><b id="statPct">—</b><span>oran</span></div>
+          <div class="stat"><b id="statLayers">—</b><span>katman</span></div>
+        </div>
+      </div>
+      <p class="hint" id="loraText">Bir model yükleyince burada asıl ağırlıklarla yamanın boyutunu karşılaştıracağız.</p>
+      <h3>Yama ne kadar değişti? <span class="muted small">‖B·A‖, her katman ve modül için. Eğitim başında B sıfır olduğu için hepsi karanlık.</span></h3>
+      <div id="heatmap" class="heatmap"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Önce / sonra</h2>
+        <span class="row"><label class="muted small">sıcaklık <b id="tempVal"></b></label><input type="range" id="temp" min="0.1" max="1.5" step="0.1" value="0.8" class="short"></span>
+      </div>
+      <div class="prompt-row"><input id="prompt" placeholder="bir soru yaz… (örn. adın ne)"><button class="primary" id="askBtn">Sor</button></div>
+      <div class="compare">
+        <div class="cmp base"><div class="cmp-head">Orijinal model <span class="muted small">(yamasız)</span></div><div id="baseAnswer" class="cmp-text muted">—</div></div>
+        <div class="cmp lora"><div class="cmp-head">İnce ayarlı model <span class="muted small">(yamalı, en olası)</span></div><div id="loraAnswer" class="cmp-text muted">—</div></div>
+      </div>
+      <h3 class="mt">Sıradaki token olasılıkları <span class="muted small">(yamalı model)</span></h3>
+      <div id="nextBars" class="bars"></div>
+      <h3 class="mt">Yamalı modelin cevap adayları</h3>
+      <div id="candidates" class="candidates"></div>
+      <div class="teach">
+        <div class="prompt-row"><input id="teachInput" placeholder="ya da doğru cevabı yaz…"><button id="teachBtn">Bunu öğret</button></div>
+      </div>
+      <div id="learnResult" class="msg info"></div>
+    </section>
+  </section>
+</main>
+<script src="lora.js"></script>
+</body>
+</html>

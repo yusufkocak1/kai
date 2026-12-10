@@ -70,6 +70,28 @@ Sohbet kartındaki **Soru → cevap / Metin devamı** seçimi, girdinin modele n
 
 Gerçek LLM'lerde sıra genelde tersidir: önce büyük metinle ön eğitim (*pretraining*), sonra soru-cevapla ince ayar (*fine-tuning*).
 
+## LoRA stüdyosu: hazır bir modele ince ayar
+
+Üst bardaki **🧩 LoRA stüdyosu** (`/lora.html`) Hugging Face'ten önceden eğitilmiş gerçek bir dil modeli indirir ve ona kendi soru-cevaplarınla **LoRA** ince ayarı yapar.
+
+1. **Hazır model** seç: SmolLM2-135M (hızlı), Türkçe GPT-2, Qwen2.5-0.5B/1.5B (Türkçe bilir) ya da `kullanici/model` biçiminde istediğin bir model. Model ilk seferde indirilir, sonra bilgisayarında saklanır.
+2. **r** (yamanın genişliği), **alpha** ve yamanın nereye takılacağını (*dikkat* ya da *tüm katmanlar*) seç.
+3. Verini gir ve **İnce ayarı başlat**'a bas. Model yalnızca cevap kısmından öğrenir.
+4. **Önce / sonra** panelinde aynı soruyu orijinal modele ve yamalı modele sorup cevapları yan yana gör. Beğendiğin cevabı ✓ ile ya da kendi yazdığın cevapla öğret.
+5. Yamayı **kaydet**. Kaydedilen dosya modelin tamamı değil, sadece birkaç MB'lık yamadır (`lora/<isim>/`).
+
+Ekranda canlı olarak şunlar görünür:
+- toplam parametreye karşı eğitilen parametre sayısı (genelde %1'in altı)
+- asıl matris **W** ile ince **B·A** yamasının boyut karşılaştırması
+- her katmanın yamasının ne kadar değiştiği (‖B·A‖ ısı haritası; eğitim başında B sıfır olduğu için hepsi karanlıktır)
+
+**Donanım:**
+- **CPU:** 135M'lik model adım başına yaklaşık 1–3 sn sürer.
+- **NVIDIA GPU:** çok daha hızlıdır. Uygulama GPU'yu kendiliğinden kullanır (bf16).
+  - `kai-baslat.bat` NVIDIA kart bulursa GPU destekli PyTorch'u (CUDA 12.8) kendisi kurar.
+  - Elle kurmak için: `pip install torch --index-url https://download.pytorch.org/whl/cu128`
+  - 12 GB'lık bir kartta (ör. RTX 5070) 0,5–3 milyar parametreli modeller rahat sığar.
+
 ## Modelleri saklamak
 
 Açık model her eğitimden ve her öğretmeden sonra `checkpoints/<isim>.pt` dosyasına otomatik kaydedilir. Sunucuyu kapatıp açınca son açık model yüklenir. Üst bardaki **model** butonu **Modeller** penceresini açar:
@@ -87,6 +109,7 @@ Açık model her eğitimden ve her öğretmeden sonra `checkpoints/<isim>.pt` do
 | `tokenizer.py` | Karakter ve BPE tokenizer (sıfırdan) |
 | `model.py` | GPT: embedding, causal self-attention, MLP; RMSNorm, SwiGLU, RoPE, GQA ve MoE seçenekleri |
 | `server.py` | Eğitim döngüsü, örnekleme, sohbetten öğrenme, API |
+| `hf_lora.py` | LoRA stüdyosu: Hugging Face modeli yükleme, LoRA ince ayarı, önce/sonra karşılaştırma |
 | `static/` | Arayüz ve canlı ağ görselleştirmesi |
 | `tools/make_dataset.py` | ~100 bin soru-cevaplık hazır veriyi kurallarla üretir (`data/kai_100k.txt`) |
 | `pretrained/` | Repoyla gelen hazır eğitilmiş model; ilk açılışta *Modeller* listesine eklenir |
