@@ -260,7 +260,7 @@ class GPT(nn.Module):
         logits = self.head(x)
         loss = None
         if targets is not None:
-            ce = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1))
+            ce = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1), ignore_index=-1)
             self.last_ce = ce.item()
             aux = sum(b.mlp.aux_loss for b in self.blocks if isinstance(b.mlp, MoE))
             loss = ce + AUX_LOSS_COEF * aux

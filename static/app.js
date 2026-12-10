@@ -626,6 +626,7 @@ function showLearn(l) {
     <div class="muted small" style="margin-top:4px">Bu cevabın token başına ortalama olasılığı:</div>
     ${bar("önce", l.before, "var(--bad)")}
     ${l.done ? bar("sonra", l.after, "var(--good)") : ""}
+    ${l.tokens > l.block ? `<div class="tour-warn small" style="margin-top:8px">Bu soru-cevap <b>${l.tokens} token</b>, modelin bağlamı ise <b>${l.block} token</b>. Model aynı anda en fazla ${l.block} token görebildiği için cevabın sonlarına gelince soruyu artık göremez; bu yüzden uzun cevabı tam öğrenemeyebilir. Daha kısa bir cevap dene ya da bağlamı büyütüp sıfırdan eğit.</div>` : ""}
     ${l.done ? `<div class="small">Şimdi en olası cevap: <span class="mono" style="color:var(--accent)">${escapeHtml(l.new_answer)}</span></div>` : ""}`;
 }
 

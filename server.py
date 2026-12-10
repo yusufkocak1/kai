@@ -192,7 +192,7 @@ def prompt_ids(prompt, chat=None):
     return encode_example(E.tokenizer, chat or chat_of(), prompt)
 
 
-def greedy(ids, max_tokens=60):
+def greedy(ids, max_tokens=160):
     ids = list(ids)
     start = len(ids)
     for _ in range(max_tokens):
@@ -565,7 +565,7 @@ def api_generate():
     prompt = body.get("prompt", "")
     n = min(5, int(body.get("n", 3)))
     temperature = float(body.get("temperature", 0.8))
-    max_tokens = int(body.get("max_tokens", 60))
+    max_tokens = int(body.get("max_tokens", 160))
     gen = torch.Generator().manual_seed(int(time.time() * 1000) % 2**31)
     base = prompt_ids(prompt, chat_of(body))
     candidates, seen = [], set()
@@ -619,9 +619,21 @@ def api_learn():
     mode = chat_of(body)
     E.learned.append({"prompt": prompt, "answer": answer, "mode": mode})
     E.stream = build_stream(E.tokenizer, E.data, E.learned, E.model.cfg.block_size)
-    seq = encode_example(E.tokenizer, mode, prompt, answer)[-(E.model.cfg.block_size + 1):]
-    focus = (torch.tensor([seq[:-1]]), torch.tensor([seq[1:]]))
-    E.last_learn = {"prompt": prompt, "answer": answer, "chat": mode,
+    block = E.model.cfg.block_size
+    seq = encode_example(E.tokenizer, mode, prompt, answer)
+    if len(seq) <= block + 1:
+        windows = [seq]
+    else:
+        starts = list(range(0, len(seq) - block, max(1, block // 2))) + [len(seq) - block - 1]
+        windows = [seq[s:s + block + 1] for s in sorted(set(starts))]
+    width = max(len(w) for w in windows)
+    xs = torch.full((len(windows), width - 1), E.tokenizer.end_id)
+    ys = torch.full((len(windows), width - 1), -1)
+    for i, w in enumerate(windows):
+        xs[i, :len(w) - 1] = torch.tensor(w[:-1])
+        ys[i, :len(w) - 1] = torch.tensor(w[1:])
+    focus = (xs, ys)
+    E.last_learn = {"prompt": prompt, "answer": answer, "chat": mode, "tokens": len(seq) - 1, "block": block,
                     "before": answer_probability(prompt, answer, mode), "done": False}
     batch = int(E.train_cfg.get("batch_size") or 32)
     start_job("learn", steps, float(body.get("lr", 2e-3)), batch, float(body.get("delay_ms", 15)), focus, label="sohbet")
