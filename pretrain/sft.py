@@ -192,35 +192,41 @@ def main():
     order, cursor = [], 0
     model.train()
     t0 = time.time()
-    while step < total_steps:
-        lr = lr_at(step, total_steps, peak_lr, warmup)
-        for g in opt.param_groups:
-            g["lr"] = lr
-        loss_sum = 0.0
-        for _ in range(a.accum):
-            if cursor + a.batch > len(order):
-                order, cursor = random.sample(range(len(train)), len(train)), 0
-            x, y = batches([train[i] for i in order[cursor:cursor + a.batch]], a.batch, pad, device)
-            cursor += a.batch
-            with ctx:
-                _, loss = model(x, y)
-            (loss / a.accum).backward()
-            loss_sum += float(loss.detach()) / a.accum
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-        opt.step()
-        opt.zero_grad(set_to_none=True)
-        step += 1
+    try:
+        while step < total_steps:
+            lr = lr_at(step, total_steps, peak_lr, warmup)
+            for g in opt.param_groups:
+                g["lr"] = lr
+            loss_sum = 0.0
+            for _ in range(a.accum):
+                if cursor + a.batch > len(order):
+                    order, cursor = random.sample(range(len(train)), len(train)), 0
+                x, y = batches([train[i] for i in order[cursor:cursor + a.batch]], a.batch, pad, device)
+                cursor += a.batch
+                with ctx:
+                    _, loss = model(x, y)
+                (loss / a.accum).backward()
+                loss_sum += float(loss.detach()) / a.accum
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            opt.step()
+            opt.zero_grad(set_to_none=True)
+            step += 1
 
-        if step % 10 == 0 or step == 1:
-            print(f"adım {step:>5}/{total_steps} · loss {loss_sum:.3f} · lr {lr:.2e} · {time.time() - t0:.0f} sn", flush=True)
-            log.write(json.dumps({"step": step, "loss": round(loss_sum, 4)}) + "\n")
-            log.flush()
-        if step % a.eval_every == 0 or step == total_steps:
-            v = evaluate(model, val, a.batch, pad, device, ctx)
-            print(f"── doğrulama loss {v:.3f} · perplexity {math.exp(v):,.1f}")
-            log.write(json.dumps({"step": step, "val": round(v, 4)}) + "\n")
-            show_demo(model, tok, device, ctx, f"{step}. adımda")
-            save()
+            if step % 10 == 0 or step == 1:
+                print(f"adım {step:>5}/{total_steps} · loss {loss_sum:.3f} · lr {lr:.2e} · {time.time() - t0:.0f} sn", flush=True)
+                log.write(json.dumps({"step": step, "loss": round(loss_sum, 4)}) + "\n")
+                log.flush()
+            if step % a.eval_every == 0 or step == total_steps:
+                v = evaluate(model, val, a.batch, pad, device, ctx)
+                print(f"── doğrulama loss {v:.3f} · perplexity {math.exp(v):,.1f}")
+                log.write(json.dumps({"step": step, "val": round(v, 4)}) + "\n")
+                show_demo(model, tok, device, ctx, f"{step}. adımda")
+                save()
+
+    except KeyboardInterrupt:
+        save()
+        print(f"\nDurduruldu, {step}. adım kaydedildi. Aynı komutla devam eder.")
+        return
 
     print(f"Bitti. Sohbet için: python pretrain/sample.py --run {out} --chat")
 

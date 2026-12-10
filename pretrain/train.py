@@ -186,45 +186,51 @@ def main():
 
     model.train()
     t0 = time.time()
-    while step < total_steps:
-        lr = lr_at(step, total_steps, peak_lr, warmup)
-        for g in opt.param_groups:
-            g["lr"] = lr
-        loss_sum = 0.0
-        for _ in range(a.accum):
-            x, y = train_data()
-            with ctx:
-                _, loss = fwd(x, y)
-            scaler.scale(loss / a.accum).backward()
-            loss_sum += float(loss.detach()) / a.accum
-        scaler.unscale_(opt)
-        gnorm = float(torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0))
-        scaler.step(opt)
-        scaler.update()
-        opt.zero_grad(set_to_none=True)
-        step += 1
+    try:
+        while step < total_steps:
+            lr = lr_at(step, total_steps, peak_lr, warmup)
+            for g in opt.param_groups:
+                g["lr"] = lr
+            loss_sum = 0.0
+            for _ in range(a.accum):
+                x, y = train_data()
+                with ctx:
+                    _, loss = fwd(x, y)
+                scaler.scale(loss / a.accum).backward()
+                loss_sum += float(loss.detach()) / a.accum
+            scaler.unscale_(opt)
+            gnorm = float(torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0))
+            scaler.step(opt)
+            scaler.update()
+            opt.zero_grad(set_to_none=True)
+            step += 1
 
-        if step % 10 == 0 or step == 1:
-            dt = time.time() - t0
-            t0 = time.time()
-            tps = tokens_per_step * (10 if step > 1 else 1) / dt
-            eta = (total_steps - step) * tokens_per_step / tps
-            print(f"adım {step:>6}/{total_steps} · loss {loss_sum:.3f} · lr {lr:.2e} · grad {gnorm:.2f} · "
-                  f"{tps / 1e3:,.1f}K token/sn · kalan {eta / 3600:.1f} sa", flush=True)
-            log.write(json.dumps({"step": step, "loss": round(loss_sum, 4), "lr": lr, "tok_s": round(tps)}) + "\n")
-            log.flush()
+            if step % 10 == 0 or step == 1:
+                dt = time.time() - t0
+                t0 = time.time()
+                tps = tokens_per_step * (10 if step > 1 else 1) / dt
+                eta = (total_steps - step) * tokens_per_step / tps
+                print(f"adım {step:>6}/{total_steps} · loss {loss_sum:.3f} · lr {lr:.2e} · grad {gnorm:.2f} · "
+                      f"{tps / 1e3:,.1f}K token/sn · kalan {eta / 3600:.1f} sa", flush=True)
+                log.write(json.dumps({"step": step, "loss": round(loss_sum, 4), "lr": lr, "tok_s": round(tps)}) + "\n")
+                log.flush()
 
-        if step % a.eval_every == 0 or step == total_steps:
-            val = evaluate(model, val_data, a.eval_iters, ctx)
-            print(f"── doğrulama loss {val:.3f} · perplexity {math.exp(val):,.1f}")
-            for p in PROMPTS[:2]:
-                print(f"   » {sample(model, tok, p, device, ctx)!r}")
-            log.write(json.dumps({"step": step, "val": round(val, 4)}) + "\n")
-            log.flush()
-            t0 = time.time()
+            if step % a.eval_every == 0 or step == total_steps:
+                val = evaluate(model, val_data, a.eval_iters, ctx)
+                print(f"── doğrulama loss {val:.3f} · perplexity {math.exp(val):,.1f}")
+                for p in PROMPTS[:2]:
+                    print(f"   » {sample(model, tok, p, device, ctx)!r}")
+                log.write(json.dumps({"step": step, "val": round(val, 4)}) + "\n")
+                log.flush()
+                t0 = time.time()
 
-        if step % a.save_every == 0 or step == total_steps:
-            save()
+            if step % a.save_every == 0 or step == total_steps:
+                save()
+
+    except KeyboardInterrupt:
+        save()
+        print(f"\nDurduruldu, {step}. adım kaydedildi. Aynı komutla devam eder.")
+        return
 
     print(f"Bitti. Model: {ckpt_path}  ·  Denemek için: python pretrain/sample.py --run {out}")
 
