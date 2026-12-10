@@ -15,6 +15,14 @@ python server.py
 
 Tarayıcıda aç: http://127.0.0.1:5000
 
+## Sunum modu
+
+Üst bardaki **▶ Sunum** butonu, ekrandaki her bölümü sırayla vurgulayıp hiç bilmeyen birine anlatır gibi açıklayan 28 adımlık bir tur başlatır: LLM nedir, tokenizer, parametre, loss, embedding, attention, sıcaklık, RLHF, RMSNorm/SwiGLU/RoPE, GQA, MoE.
+
+- **→ / ←** (ya da sunum kumandası: PageDown/PageUp) ile ilerle, **Esc** ile çık.
+- Bazı adımlarda canlı gösterim düğmeleri var: *Eğitimi başlat*, *"selam" yaz*, *3 cevap üret*, *MoE ile eğit*.
+- **A− / A+** yazıyı projeksiyon için büyütür; alttaki menüden istediğin bölüme atlayabilirsin.
+
 ## Nasıl kullanılır
 
 1. **Veri**: *Soru → Cevap* çiftleri gir ya da *Metin / Kitap* modunda bir `.txt` yükle.

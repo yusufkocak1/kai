@@ -13,6 +13,7 @@
     <div class="tagline">küçük ama gerçek bir GPT — eğit, konuş, öğret</div>
   </div>
   <div class="topinfo">
+    <button class="tour-btn" id="tourBtn">▶ Sunum</button>
     <span id="modelInfo" class="muted"></span>
     <button class="model-btn" id="modelBtn"><span class="muted small">model</span> <b id="modelName">kai</b> ▾</button>
     <span id="statusPill" class="pill idle">model yok</span>
@@ -197,6 +198,10 @@
     </section>
   </section>
 </main>
+<div id="tourLayer" class="tour-layer" hidden>
+  <div id="tourSpot" class="tour-spot"></div>
+  <div id="tourCard" class="tour-card"></div>
+</div>
 <div id="modelsModal" class="modal" hidden>
   <div class="modal-card">
     <div class="card-head"><h2>Modeller</h2><button class="ghost small" id="closeModels">✕</button></div>
@@ -223,5 +228,6 @@
 </div>
 <script src="network.js"></script>
 <script src="app.js"></script>
+<script src="tour.js"></script>
 </body>
 </html>
