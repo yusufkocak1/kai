@@ -33,6 +33,7 @@ const S = {
   trained: false,
   playToken: 0,
   lastLearnShown: null,
+  chat: "pairs",
   arch: { norm: "layer", mlp: "gelu", pos: "learned" },
   params: null,
   active: null,
@@ -93,11 +94,12 @@ function renderPairs() {
     const [q, a] = row.querySelectorAll("input");
     q.value = p[0];
     a.value = p[1];
-    q.oninput = () => { S.pairs[i][0] = q.value; schedulePrepare(); };
-    a.oninput = () => { S.pairs[i][1] = a.value; schedulePrepare(); };
+    q.oninput = () => { S.pairs[i][0] = q.value; updateSourceCounts(); schedulePrepare(); };
+    a.oninput = () => { S.pairs[i][1] = a.value; updateSourceCounts(); schedulePrepare(); };
     row.querySelector("button").onclick = () => { S.pairs.splice(i, 1); renderPairs(); schedulePrepare(); };
     list.appendChild(row);
   });
+  updateSourceCounts();
 }
 
 function setSeg(segId, value) {
@@ -109,13 +111,24 @@ function setMode(mode, applyPreset = true) {
   setSeg("modeSeg", mode);
   $("pairsBox").hidden = mode !== "pairs";
   $("textBox").hidden = mode !== "text";
-  $("chatTitle").textContent = mode === "pairs" ? "Konuş ve öğret" : "Metni devam ettir ve öğret";
-  $("promptInput").placeholder = mode === "pairs" ? "bir şey yaz… (örn. selam)" : "bir cümle başlat… (örn. Pamuk her sabah)";
-  if (applyPreset) {
+  if (applyPreset && !S.trained) {
     setSliders(PRESETS[mode]);
     setTokenizer(mode === "text" ? "bpe" : "char");
   }
   schedulePrepare();
+}
+
+function setChat(chat) {
+  S.chat = chat;
+  setSeg("chatSeg", chat);
+  $("chatTitle").textContent = chat === "pairs" ? "Konuş ve öğret" : "Metni devam ettir ve öğret";
+  $("promptInput").placeholder = chat === "pairs" ? "bir şey yaz… (örn. selam)" : "bir cümle başlat… (örn. Pamuk her sabah)";
+}
+
+function updateSourceCounts() {
+  const n = S.pairs.filter(([q, a]) => q.trim() && a.trim()).length;
+  $("pairsCount").textContent = `(${n} örnek)`;
+  $("textCount").textContent = `(${S.text.length.toLocaleString("tr")} karakter)`;
 }
 
 function setTokenizer(t) {
@@ -129,8 +142,10 @@ function setTokenizer(t) {
 function dataBody() {
   return {
     mode: S.mode,
-    pairs: S.mode === "pairs" ? S.pairs : [],
-    text: S.mode === "text" ? S.text : "",
+    pairs: S.pairs,
+    text: S.text,
+    use_pairs: $("usePairs").checked,
+    use_text: $("useText").checked,
     tokenizer: S.tokenizer,
     merges: slider("merges"),
     block_size: slider("block"),
@@ -264,7 +279,9 @@ function updateParamHint() {
 }
 
 async function train(reset) {
+  if (reset && S.trained && !confirm(`"${S.name}" modelinin üzerine yazılacak (rastgele ağırlıklarla baştan). Eskisini saklamak istiyorsan önce Modeller menüsünden farklı kaydet.\n\nDevam edilsin mi?`)) return;
   $("trainMsg").textContent = "";
+  $("trainMsg").className = "msg";
   try {
     const r = await api("/api/train", {
       ...dataBody(),
@@ -275,6 +292,11 @@ async function train(reset) {
       delay_ms: slider("delay"),
     });
     S.trained = true;
+    if (!r.continued) setChat($("usePairs").checked && S.pairs.length ? "pairs" : "text");
+    if (r.added.length) {
+      $("trainMsg").className = "msg info";
+      $("trainMsg").textContent = `Sözlüğe ${r.added.length} yeni karakter eklendi (${r.added.map(tokenLabel).join(" ")}). Embedding ve çıkış katmanı ${r.vocab_size} token'a büyütüldü.`;
+    }
     $("modelInfo").textContent = `${r.params.toLocaleString("tr")} parametre`;
     $("candidates").innerHTML = "";
     $("teachBox").hidden = true;
@@ -313,10 +335,12 @@ async function poll() {
   S.job = st.job;
   S.probe = st.probe;
   S.trained = !!st.config;
+  S.name = st.name;
+  $("modelName").textContent = st.name;
   setStatus(st.status, st.job);
   if (st.params) $("modelInfo").textContent = `${st.params.toLocaleString("tr")} parametre${st.active_params !== st.params ? ` (aktif ${st.active_params.toLocaleString("tr")})` : ""} · ${st.total_steps.toLocaleString("tr")} adım eğitildi · ${st.learned} sohbetten öğrenilen`;
   $("progressBar").style.width = st.steps ? `${(100 * st.step) / st.steps}%` : "0";
-  drawLoss(st.losses, st.runs || [], st.config);
+  drawLoss(st.losses, st.runs || [], st.config, st.phases || []);
   $("probeLabel").textContent = st.probe ? `“${st.probe}” için modelin cevabı` : "örnek";
   $("probeOut").textContent = st.sample;
 
@@ -330,7 +354,7 @@ async function poll() {
   pollTimer = setTimeout(poll, st.status === "training" ? 250 : 2500);
 }
 
-function drawLoss(points, runs, config) {
+function drawLoss(points, runs, config, phases = []) {
   const c = $("lossChart");
   const dpr = window.devicePixelRatio || 1;
   const w = c.clientWidth, h = c.clientHeight;
@@ -374,6 +398,23 @@ function drawLoss(points, runs, config) {
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
+  if (points.length) {
+    ctx.font = "10px Inter, system-ui";
+    phases.forEach(([step, label], i) => {
+      const x = X(Math.max(step, 0));
+      if (step > 0) {
+        ctx.strokeStyle = "rgba(226,232,240,.45)";
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(x, 8); ctx.lineTo(x, h - 18); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      const next = phases[i + 1] ? X(phases[i + 1][0]) : w;
+      if (next - x > 40) {
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillText(label, x + 4, 18);
+      }
+    });
+  }
   $("lossLegend").innerHTML = series.map((s) =>
     `<span class="${s.now ? "now" : ""}"><i style="background:${s.color}"></i>${escapeHtml(s.label)} → ${s.points.at(-1)[1].toFixed(3)}${s.now ? " (şimdiki)" : ""}</span>`).join("");
 }
@@ -416,7 +457,7 @@ async function refreshPredict() {
   if (!S.trained) return;
   const prompt = $("promptInput").value || S.probe;
   try {
-    const tr = await api("/api/predict", { prompt });
+    const tr = await api("/api/predict", { prompt, chat: S.chat });
     if (S.playing) return;
     showTrace(tr);
     const pt = tr.prompt_tokens;
@@ -484,7 +525,7 @@ async function generate() {
   if (!prompt) return;
   $("genBtn").disabled = true;
   try {
-    const r = await api("/api/generate", { prompt, n: 3, temperature: Number($("temp").value) });
+    const r = await api("/api/generate", { prompt, chat: S.chat, n: 3, temperature: Number($("temp").value) });
     S.candidates = r.candidates;
     S.candidatePrompt = prompt;
     renderCandidates();
@@ -525,7 +566,7 @@ async function playCandidate(i) {
   const cards = document.querySelectorAll(".cand");
   cards.forEach((el, j) => el.classList.toggle("playing", j === i));
   const textEl = cards[i].querySelector(".text");
-  const r = await api("/api/replay", { prompt: S.candidatePrompt, ids: c.tokens.map((t) => t[0]) });
+  const r = await api("/api/replay", { prompt: S.candidatePrompt, chat: S.chat, ids: c.tokens.map((t) => t[0]) });
   S.playing = true;
   textEl.innerHTML = "";
   for (const step of r.steps) {
@@ -545,7 +586,7 @@ async function learn(prompt, answer) {
   S.playToken++;
   S.playing = false;
   try {
-    const r = await api("/api/learn", { prompt, answer });
+    const r = await api("/api/learn", { prompt, answer, chat: S.chat });
     S.lastLearnShown = null;
     showLearn({ prompt, answer, before: r.before, done: false });
     poll();
@@ -586,8 +627,11 @@ async function restore() {
     if (s.config) {
       S.trained = true;
       const d = s.data;
-      if (d.mode === "pairs" && d.pairs.length) S.pairs = d.pairs;
-      if (d.mode === "text") S.text = d.text;
+      if (d.pairs && d.pairs.length) S.pairs = d.pairs;
+      S.text = d.text || "";
+      $("usePairs").checked = d.use_pairs ?? d.mode === "pairs";
+      $("useText").checked = d.use_text ?? d.mode === "text";
+      setChat($("usePairs").checked ? "pairs" : "text");
       $("textInput").value = S.text;
       renderPairs();
       setMode(d.mode, false);
@@ -651,6 +695,48 @@ $("loadSample").onclick = async () => {
   updateTextStats();
   schedulePrepare();
 };
+document.querySelectorAll("#chatSeg button").forEach((b) => (b.onclick = () => { setChat(b.dataset.v); refreshPredict(); }));
+$("usePairs").addEventListener("change", schedulePrepare);
+$("useText").addEventListener("change", schedulePrepare);
+$("modelBtn").onclick = openModels;
+$("closeModels").onclick = () => ($("modelsModal").hidden = true);
+$("modelsModal").addEventListener("click", (e) => { if (e.target.id === "modelsModal") $("modelsModal").hidden = true; });
+$("saveAsBtn").onclick = async () => {
+  const name = $("saveAsName").value.trim();
+  if (!name) return modelsMsg("Bir isim yaz.");
+  try {
+    const r = await api("/api/models/save", { name });
+    modelsMsg(`"${r.name}" olarak kaydedildi. Bundan sonraki eğitimler bu isme kaydedilir.`, true);
+    poll();
+    refreshModels();
+  } catch (e) {
+    modelsMsg(e.message);
+  }
+};
+$("newModelBtn").onclick = async () => {
+  const name = prompt("Yeni modelin adı:", "yeni-model");
+  if (!name) return;
+  try {
+    await api("/api/models/new", { name });
+    location.reload();
+  } catch (e) {
+    modelsMsg(e.message);
+  }
+};
+$("modelUpload").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const form = new FormData();
+  form.append("file", f);
+  const res = await fetch("/api/models/upload", { method: "POST", body: form });
+  const r = await res.json();
+  if (!res.ok) modelsMsg(r.error);
+  else modelsMsg(`"${r.name}" eklendi. Açmak için listedeki "Aç" butonuna bas.`, true);
+  e.target.value = "";
+  refreshModels();
+});
+$("hubPush").onclick = hubPush;
+$("hubList").onclick = hubList;
 $("trainReset").onclick = () => train(true);
 $("trainMore").onclick = () => train(false);
 $("stopBtn").onclick = () => api("/api/stop", {});
@@ -660,8 +746,123 @@ $("promptInput").addEventListener("keydown", (e) => { if (e.key === "Enter") gen
 $("teachBtn").onclick = () => learn(S.candidatePrompt || $("promptInput").value.trim(), $("teachInput").value.trim());
 $("teachInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("teachBtn").click(); });
 
+function modelsMsg(text, ok = false) {
+  $("modelsMsg").className = ok ? "msg info" : "msg";
+  $("modelsMsg").textContent = text;
+}
+
+async function openModels() {
+  $("modelsModal").hidden = false;
+  modelsMsg("");
+  $("saveAsName").value = "";
+  refreshModels();
+  refreshHub();
+}
+
+async function refreshModels() {
+  const r = await api("/api/models");
+  const box = $("modelRows");
+  box.innerHTML = r.models.length ? "" : `<span class="muted small">Henüz kayıtlı model yok. Bir model eğitince burada görünür.</span>`;
+  for (const m of r.models) {
+    const current = r.loaded && m.name === r.current;
+    const row = document.createElement("div");
+    row.className = `model-row ${current ? "current" : ""}`;
+    const details = m.config
+      ? `${(m.steps || 0).toLocaleString("tr")} adım · ${(m.params || 0).toLocaleString("tr")} parametre · ${archLabel(m.config)} · ${m.saved_at || ""}`
+      : `${m.size_kb} KB`;
+    row.innerHTML = `<div class="info"><b></b>${current ? '<span class="badge">açık</span>' : ""}<div></div></div>
+      <button class="ghost load" ${current ? "disabled" : ""}>Aç</button>
+      <a class="dl" href="/api/models/download/${encodeURIComponent(m.name)}">İndir</a>
+      <button class="ghost danger del" ${current ? "disabled" : ""}>Sil</button>`;
+    row.querySelector("b").textContent = m.name;
+    row.querySelector(".info div").textContent = details;
+    row.querySelector(".load").onclick = () => loadModel(m.name);
+    row.querySelector(".del").onclick = async () => {
+      if (!confirm(`"${m.name}" silinsin mi? Bu geri alınamaz.`)) return;
+      await api("/api/models/delete", { name: m.name }).catch((e) => modelsMsg(e.message));
+      refreshModels();
+    };
+    box.appendChild(row);
+  }
+}
+
+async function loadModel(name) {
+  try {
+    await api("/api/models/load", { name });
+    location.reload();
+  } catch (e) {
+    modelsMsg(e.message);
+  }
+}
+
+async function refreshHub() {
+  const box = $("hubStatus");
+  box.textContent = "Hugging Face bağlantısı kontrol ediliyor…";
+  try {
+    const r = await api("/api/hub/status");
+    if (r.user) {
+      box.innerHTML = `Bağlı hesap: <b></b>. Depolar <b>gizli</b> (private) oluşturulur; sadece sen görürsün.`;
+      box.querySelector("b").textContent = r.user;
+      if (!$("hubRepo").value) $("hubRepo").value = localStorage.getItem("kai.hubRepo") || `${r.user}/kai-modelleri`;
+    } else {
+      box.innerHTML = `Hugging Face'e bağlı değilsin. Bir kerelik kurulum:
+        1) huggingface.co'da ücretsiz hesap aç,
+        2) Settings → Access Tokens'tan <b>Write</b> yetkili bir token oluştur,
+        3) bu bilgisayarda terminalde <code>hf auth login</code> çalıştırıp token'ı yapıştır,
+        4) bu pencereyi kapatıp yeniden aç. Token sadece senin bilgisayarında saklanır, kai onu görmez.`;
+    }
+  } catch (e) {
+    box.textContent = e.message;
+  }
+}
+
+async function hubPush() {
+  const repo = $("hubRepo").value.trim();
+  localStorage.setItem("kai.hubRepo", repo);
+  modelsMsg("Gönderiliyor…", true);
+  try {
+    const r = await api("/api/hub/push", { repo_id: repo });
+    modelsMsg(`${r.file} gönderildi → ${r.url}`, true);
+    hubList();
+  } catch (e) {
+    modelsMsg(e.message);
+  }
+}
+
+async function hubList() {
+  const repo = $("hubRepo").value.trim();
+  localStorage.setItem("kai.hubRepo", repo);
+  const box = $("hubRows");
+  box.innerHTML = `<span class="muted small">Yükleniyor…</span>`;
+  try {
+    const r = await api("/api/hub/list", { repo_id: repo });
+    box.innerHTML = r.models.length ? "" : `<span class="muted small">Bu depoda model yok.</span>`;
+    for (const name of r.models) {
+      const row = document.createElement("div");
+      row.className = "model-row";
+      row.innerHTML = `<div class="info"><b></b><div>${escapeHtml(repo)}</div></div><button class="ghost">Çek ve aç</button>`;
+      row.querySelector("b").textContent = name;
+      row.querySelector("button").onclick = async () => {
+        if (!confirm(`"${name}" indirilip açılacak. Bilgisayarda aynı isimde bir model varsa üzerine yazılır. Devam?`)) return;
+        modelsMsg("İndiriliyor…", true);
+        try {
+          await api("/api/hub/pull", { repo_id: repo, name });
+          location.reload();
+        } catch (e) {
+          modelsMsg(e.message);
+        }
+      };
+      box.appendChild(row);
+    }
+  } catch (e) {
+    box.innerHTML = "";
+    modelsMsg(e.message);
+  }
+}
+
 function updateTextStats() {
   $("textStats").textContent = `${S.text.length.toLocaleString("tr")} karakter`;
+  updateSourceCounts();
 }
 
 restore();

@@ -90,6 +90,14 @@ class Tokenizer:
     def __len__(self):
         return len(self.vocab)
 
+    def add_tokens(self, tokens):
+        added = [t for t in tokens if t not in self.stoi]
+        for t in added:
+            self.stoi[t] = len(self.vocab)
+            self.vocab.append(t)
+        self.cache = {}
+        return added
+
     def to_dict(self):
         return {"vocab": self.vocab, "merges": [list(m) for m in self.merges]}
 

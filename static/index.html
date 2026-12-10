@@ -14,6 +14,7 @@
   </div>
   <div class="topinfo">
     <span id="modelInfo" class="muted"></span>
+    <button class="model-btn" id="modelBtn"><span class="muted small">model</span> <b id="modelName">kai</b> ▾</button>
     <span id="statusPill" class="pill idle">model yok</span>
   </div>
 </header>
@@ -25,6 +26,11 @@
       <div class="seg" id="modeSeg">
         <button data-v="pairs" class="on">Soru → Cevap</button>
         <button data-v="text">Metin / Kitap</button>
+      </div>
+      <div class="sources">
+        <span class="muted small">Eğitimde kullan:</span>
+        <label class="check"><input type="checkbox" id="usePairs" checked> Soru → Cevap <b id="pairsCount"></b></label>
+        <label class="check"><input type="checkbox" id="useText" checked> Metin <b id="textCount"></b></label>
       </div>
       <div id="pairsBox">
         <p class="hint">Her satır bir örnek. Arka planda hepsi tek bir metne dönüşür: <code>soru<b>→</b>cevap<b>⏹</b></code></p>
@@ -105,6 +111,7 @@
         <button class="ghost" id="trainMore">Eğitime devam</button>
         <button class="danger" id="stopBtn" hidden>Durdur</button>
       </div>
+      <p class="hint" style="margin-top:0"><b>Sıfırdan eğit</b>: yeni tokenizer, yeni rastgele ağırlıklar. <b>Eğitime devam</b>: aynı model ve sözlük, sadece veri değişebilir (örn. önce soru-cevap, sonra metin).</p>
       <div class="progress"><div id="progressBar"></div></div>
       <canvas id="lossChart" height="150"></canvas>
       <div id="lossLegend" class="loss-legend"></div>
@@ -143,7 +150,10 @@
     </section>
 
     <section class="card chat-card">
-      <div class="card-head"><h2 id="chatTitle">Konuş ve öğret</h2></div>
+      <div class="card-head">
+        <h2 id="chatTitle">Konuş ve öğret</h2>
+        <div class="seg mini" id="chatSeg"><button data-v="pairs" class="on">Soru → cevap</button><button data-v="text">Metin devamı</button></div>
+      </div>
       <div class="prompt-row">
         <input id="promptInput" placeholder="bir şey yaz… (örn. selam)" autocomplete="off">
         <button class="primary" id="genBtn">3 cevap üret</button>
@@ -171,6 +181,30 @@
     </section>
   </section>
 </main>
+<div id="modelsModal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="card-head"><h2>Modeller</h2><button class="ghost small" id="closeModels">✕</button></div>
+    <p class="hint">Açık model her eğitimden ve her öğretmeden sonra kendiliğinden kaydedilir. Sunucuyu kapatıp açınca en son açık model yüklenir; yani yarın kaldığın yerden devam edersin.</p>
+    <div class="row">
+      <input id="saveAsName" placeholder="isim, örn. selam-modeli">
+      <button class="ghost" id="saveAsBtn">Farklı kaydet</button>
+      <button class="ghost" id="newModelBtn">+ Yeni boş model</button>
+    </div>
+    <div class="sub">Bu bilgisayardaki modeller</div>
+    <div id="modelRows" class="model-rows"></div>
+    <label class="ghost small file">.pt dosyası yükle<input type="file" id="modelUpload" accept=".pt"></label>
+
+    <div class="sub">Hugging Face (online model deposu)</div>
+    <div id="hubStatus" class="hint"></div>
+    <div class="row hub-row">
+      <input id="hubRepo" placeholder="kullanıcı/kai-modelleri">
+      <button class="primary" id="hubPush">Açık modeli gönder</button>
+      <button class="ghost" id="hubList">Depodakileri listele</button>
+    </div>
+    <div id="hubRows" class="model-rows"></div>
+    <div id="modelsMsg" class="msg"></div>
+  </div>
+</div>
 <script src="network.js"></script>
 <script src="app.js"></script>
 </body>

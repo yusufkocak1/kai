@@ -267,6 +267,18 @@ class GPT(nn.Module):
         return logits, loss
 
     @torch.no_grad()
+    def resize_vocab(self, new_size):
+        old = self.cfg.vocab_size
+        emb = nn.Embedding(new_size, self.cfg.n_embd)
+        head = nn.Linear(self.cfg.n_embd, new_size, bias=False)
+        nn.init.normal_(emb.weight, std=0.02)
+        nn.init.normal_(head.weight, std=0.02)
+        emb.weight[:old] = self.tok_emb.weight
+        head.weight[:old] = self.head.weight
+        self.tok_emb, self.head = emb, head
+        self.cfg.vocab_size = new_size
+
+    @torch.no_grad()
     def next_token_probs(self, ids):
         idx = torch.tensor([ids[-self.cfg.block_size:]])
         logits, _ = self(idx)

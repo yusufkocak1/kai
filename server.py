@@ -1,10 +1,13 @@
+import json
 import re
+import shutil
+import tempfile
 import threading
 import time
 from pathlib import Path
 
 import torch
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request, send_file, send_from_directory
 
 from model import GPT, GPTConfig
 from tokenizer import Tokenizer
@@ -12,7 +15,9 @@ from tokenizer import Tokenizer
 torch.set_num_threads(1)
 
 ROOT = Path(__file__).parent
-CHECKPOINT = ROOT / "checkpoints" / "kai.pt"
+MODELS_DIR = ROOT / "checkpoints"
+LAST_FILE = MODELS_DIR / "last.txt"
+REQUIRED_KEYS = {"config", "model", "optimizer", "tokenizer", "data"}
 MAX_TEXT_CHARS = 2_000_000
 
 app = Flask(__name__, static_folder=str(ROOT / "static"), static_url_path="")
@@ -24,7 +29,9 @@ class Engine:
         self.tokenizer = None
         self.model = None
         self.optimizer = None
-        self.data = {"mode": "pairs", "pairs": [], "text": "", "tokenizer": "char", "merges": 0}
+        self.data = {"mode": "pairs", "pairs": [], "text": "", "use_pairs": True, "use_text": False,
+                     "tokenizer": "char", "merges": 0}
+        self.phases = []
         self.train_cfg = {}
         self.learned = []
         self.stream = None
@@ -38,9 +45,29 @@ class Engine:
         self.probe = ""
         self.stop = False
         self.last_learn = None
+        self.name = "kai"
 
 
 E = Engine()
+
+
+def safe_name(name):
+    cleaned = re.sub(r"[^\w\-]+", "-", str(name).strip()).strip("-")[:60]
+    return cleaned or "kai"
+
+
+def model_path(name):
+    return MODELS_DIR / f"{safe_name(name)}.pt"
+
+
+def read_checkpoint(path):
+    try:
+        ck = torch.load(path, weights_only=True)
+    except Exception:
+        raise ValueError("Bu dosya bir kai modeli değil ya da bozuk.")
+    if not isinstance(ck, dict) or not REQUIRED_KEYS <= ck.keys():
+        raise ValueError("Bu dosya bir kai modeli değil.")
+    return ck
 
 
 def paragraphs(text):
@@ -52,6 +79,8 @@ def clean_data(raw):
     pairs = [[str(q).strip(), str(a).strip()] for q, a in raw.get("pairs", []) if str(q).strip() and str(a).strip()]
     return {
         "mode": "text" if raw.get("mode") == "text" else "pairs",
+        "use_pairs": bool(raw.get("use_pairs", True)) and bool(pairs),
+        "use_text": bool(raw.get("use_text", True)) and bool(str(raw.get("text", "")).strip()),
         "pairs": pairs,
         "text": str(raw.get("text", ""))[:MAX_TEXT_CHARS],
         "tokenizer": "bpe" if raw.get("tokenizer") == "bpe" else "char",
@@ -59,8 +88,16 @@ def clean_data(raw):
     }
 
 
+def with_sources(data):
+    if "use_pairs" not in data:
+        data = {**data, "use_pairs": data["mode"] == "pairs", "use_text": data["mode"] == "text"}
+    return data
+
+
 def corpus_of(data, learned):
-    parts = [q + "\n" + a for q, a in data["pairs"]] if data["mode"] == "pairs" else paragraphs(data["text"])
+    data = with_sources(data)
+    parts = [q + "\n" + a for q, a in data["pairs"]] if data["use_pairs"] else []
+    parts += paragraphs(data["text"]) if data["use_text"] else []
     parts += [l["prompt"] + "\n" + l["answer"] for l in learned]
     return "\n".join(parts)
 
@@ -75,10 +112,9 @@ def encode_example(tok, mode, prompt, answer=None):
 
 
 def sequences_of(tok, data, learned):
-    if data["mode"] == "pairs":
-        seqs = [encode_example(tok, "pairs", q, a)[1:] for q, a in data["pairs"]]
-    else:
-        seqs = [tok.encode(p) + [tok.end_id] for p in paragraphs(data["text"])]
+    data = with_sources(data)
+    seqs = [encode_example(tok, "pairs", q, a)[1:] for q, a in data["pairs"]] if data["use_pairs"] else []
+    seqs += [tok.encode(p) + [tok.end_id] for p in paragraphs(data["text"])] if data["use_text"] else []
     seqs += [encode_example(tok, l["mode"], l["prompt"], l["answer"])[1:] for l in learned]
     return seqs
 
@@ -134,8 +170,15 @@ def tokens_of(tok, ids):
     return [[int(i), tok.vocab[i]] for i in ids]
 
 
-def prompt_ids(prompt):
-    return encode_example(E.tokenizer, E.data["mode"], prompt)
+def chat_of(body=None):
+    chat = (body or {}).get("chat")
+    if chat in ("pairs", "text"):
+        return chat
+    return "pairs" if with_sources(E.data)["use_pairs"] else "text"
+
+
+def prompt_ids(prompt, chat=None):
+    return encode_example(E.tokenizer, chat or chat_of(), prompt)
 
 
 def greedy(ids, max_tokens=60):
@@ -170,9 +213,9 @@ def sample_answer(ids, temperature, max_tokens, gen):
 
 
 @torch.no_grad()
-def answer_probability(prompt, answer):
+def answer_probability(prompt, answer, chat):
     tok = E.tokenizer
-    ctx = prompt_ids(prompt)
+    ctx = prompt_ids(prompt, chat)
     target = tok.encode(answer) + [tok.end_id]
     total = 0.0
     for t in target:
@@ -182,10 +225,26 @@ def answer_probability(prompt, answer):
     return round(float(torch.exp(torch.tensor(total / len(target)))), 4)
 
 
+def model_meta():
+    m = E.model
+    return {
+        "name": E.name,
+        "saved_at": time.strftime("%Y-%m-%d %H:%M"),
+        "steps": len(E.losses),
+        "params": m.num_params(),
+        "active_params": m.active_params(),
+        "config": m.cfg.to_dict(),
+        "learned": len(E.learned),
+        "vocab": len(E.tokenizer),
+    }
+
+
 def save_checkpoint():
-    CHECKPOINT.parent.mkdir(exist_ok=True)
+    MODELS_DIR.mkdir(exist_ok=True)
+    meta = model_meta()
     with E.lock:
         torch.save({
+            "meta": meta,
             "config": E.model.cfg.to_dict(),
             "model": E.model.state_dict(),
             "optimizer": E.optimizer.state_dict(),
@@ -195,29 +254,51 @@ def save_checkpoint():
             "learned": E.learned,
             "losses": E.losses[-20000:],
             "runs": E.runs,
-        }, CHECKPOINT)
+            "phases": E.phases,
+        }, model_path(E.name))
+    model_path(E.name).with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    LAST_FILE.write_text(E.name, encoding="utf-8")
 
 
-def load_checkpoint():
-    if not CHECKPOINT.exists():
-        return
-    ck = torch.load(CHECKPOINT, weights_only=False)
-    E.tokenizer = Tokenizer.from_dict(ck["tokenizer"])
-    E.model = GPT(GPTConfig(**ck["config"]))
-    E.model.load_state_dict(ck["model"])
-    E.optimizer = torch.optim.AdamW(E.model.parameters(), lr=3e-3)
-    E.optimizer.load_state_dict(ck["optimizer"])
-    E.data, E.train_cfg, E.learned, E.losses = ck["data"], ck["train_cfg"], ck["learned"], ck["losses"]
-    E.runs = ck.get("runs", [])
+def load_checkpoint(path, name):
+    ck = read_checkpoint(path)
+    tokenizer = Tokenizer.from_dict(ck["tokenizer"])
+    model = GPT(GPTConfig(**ck["config"]))
+    model.load_state_dict(ck["model"])
+    model.eval()
+    optimizer = torch.optim.AdamW(model.parameters(), lr=3e-3, weight_decay=0.01)
+    optimizer.load_state_dict(ck["optimizer"])
+    with E.lock:
+        E.tokenizer, E.model, E.optimizer = tokenizer, model, optimizer
+        E.data, E.train_cfg, E.learned = ck["data"], ck.get("train_cfg", {}), ck.get("learned", [])
+        E.losses, E.runs, E.phases = ck.get("losses", []), ck.get("runs", []), ck.get("phases", [])
+        E.name = safe_name(name)
+        E.last_learn, E.step, E.steps = None, 0, 0
     E.stream = build_stream(E.tokenizer, E.data, E.learned, E.model.cfg.block_size)
     E.probe = probe_of(E.data)
-    E.sample = greedy(prompt_ids(E.probe))
+    E.sample = greedy(prompt_ids(E.probe)) if E.probe else ""
     E.status = "ready"
-    print(f"Kayıtlı model yüklendi: {CHECKPOINT}")
+    LAST_FILE.parent.mkdir(exist_ok=True)
+    LAST_FILE.write_text(E.name, encoding="utf-8")
+
+
+def load_last_model():
+    if not MODELS_DIR.exists():
+        return
+    name = LAST_FILE.read_text(encoding="utf-8").strip() if LAST_FILE.exists() else ""
+    path = model_path(name) if name else None
+    if not path or not path.exists():
+        candidates = sorted(MODELS_DIR.glob("*.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
+        if not candidates:
+            return
+        path = candidates[0]
+    load_checkpoint(path, path.stem)
+    print(f"Kayıtlı model yüklendi: {path.name}")
 
 
 def probe_of(data):
-    if data["mode"] == "pairs" and data["pairs"]:
+    data = with_sources(data)
+    if data["use_pairs"] and data["pairs"]:
         return data["pairs"][0][0]
     paras = paragraphs(data["text"])
     return paras[0][:24] if paras else ""
@@ -255,8 +336,8 @@ def run_job(steps, lr, batch_size, delay_ms, focus=None):
         E.sample = greedy(prompt_ids(E.probe))
         if E.job == "learn" and E.last_learn:
             r = E.last_learn
-            r["after"] = answer_probability(r["prompt"], r["answer"])
-            r["new_answer"] = greedy(prompt_ids(r["prompt"]))
+            r["after"] = answer_probability(r["prompt"], r["answer"], r["chat"])
+            r["new_answer"] = greedy(prompt_ids(r["prompt"], r["chat"]))
             r["done"] = True
         save_checkpoint()
     except Exception as e:
@@ -266,7 +347,8 @@ def run_job(steps, lr, batch_size, delay_ms, focus=None):
         E.status = "ready"
 
 
-def start_job(kind, steps, lr, batch_size, delay_ms, focus=None):
+def start_job(kind, steps, lr, batch_size, delay_ms, focus=None, label=None):
+    E.phases = (E.phases + [[len(E.losses), label or kind]])[-30:]
     E.status, E.job, E.step, E.steps, E.stop = "training", kind, 0, steps, False
     threading.Thread(target=run_job, args=(steps, lr, batch_size, delay_ms, focus), daemon=True).start()
 
@@ -380,7 +462,7 @@ def api_train():
         if any(current[k] != wanted[k] for k in ARCH_KEYS):
             return jsonify(error="Model mimarisini değiştirdin. Bunun için 'Sıfırdan eğit' gerekiyor."), 400
     if not corpus_of(data, []).strip():
-        return jsonify(error="Veri boş. Önce birkaç örnek ya da biraz metin gir."), 400
+        return jsonify(error="Veri boş. Önce birkaç örnek ya da biraz metin gir, ve eğitimde kullanılacak kaynağı işaretle."), 400
 
     if reset:
         E.learned = []
@@ -393,13 +475,24 @@ def api_train():
         E.model.eval()
         E.optimizer = torch.optim.AdamW(E.model.parameters(), lr=3e-3, weight_decay=0.01)
         E.losses = []
+        E.phases = []
+    added = []
+    if not reset:
+        needed = sorted({c for c in corpus_of(data, E.learned) if c not in E.tokenizer.stoi})
+        if needed:
+            added = E.tokenizer.add_tokens(needed)
+            with E.lock:
+                E.model.resize_vocab(len(E.tokenizer))
+                E.optimizer = torch.optim.AdamW(E.model.parameters(), lr=3e-3, weight_decay=0.01)
     E.data, E.train_cfg = data, train_cfg
     E.stream = build_stream(E.tokenizer, data, E.learned, arch.block_size)
     E.probe = probe_of(data)
     E.last_learn = None
+    label = " + ".join(n for n, on in (("soru-cevap", data["use_pairs"]), ("metin", data["use_text"])) if on)
     start_job("train", int(train_cfg["steps"] or 800), float(train_cfg["lr"] or 3e-3),
-              int(train_cfg["batch_size"] or 32), float(train_cfg["delay_ms"] or 0))
-    return jsonify(ok=True, params=E.model.num_params(), active_params=E.model.active_params(), unknown=unknown_chars(corpus_of(data, [])))
+              int(train_cfg["batch_size"] or 32), float(train_cfg["delay_ms"] or 0), label=label)
+    return jsonify(ok=True, params=E.model.num_params(), active_params=E.model.active_params(),
+                   added=added, vocab_size=len(E.tokenizer), continued=not reset)
 
 
 @app.post("/api/stop")
@@ -413,6 +506,7 @@ def api_state():
     m = E.model
     return jsonify(
         status=E.status,
+        name=E.name,
         job=E.job,
         step=E.step,
         steps=E.steps,
@@ -422,6 +516,8 @@ def api_state():
         sample=E.sample,
         probe=E.probe,
         mode=E.data["mode"],
+        chat=chat_of(),
+        phases=E.phases,
         config=None if m is None else m.cfg.to_dict(),
         params=None if m is None else m.num_params(),
         active_params=None if m is None else m.active_params(),
@@ -435,7 +531,7 @@ def api_predict():
     if err := need_model():
         return err
     prompt = request.json.get("prompt", "")
-    tr = serialize_trace(prompt_ids(prompt))
+    tr = serialize_trace(prompt_ids(prompt, chat_of(request.json)))
     tr["unknown"] = unknown_chars(prompt)
     tr["prompt_tokens"] = tokens_of(E.tokenizer, E.tokenizer.encode(prompt))
     return jsonify(tr)
@@ -451,7 +547,7 @@ def api_generate():
     temperature = float(body.get("temperature", 0.8))
     max_tokens = int(body.get("max_tokens", 60))
     gen = torch.Generator().manual_seed(int(time.time() * 1000) % 2**31)
-    base = prompt_ids(prompt)
+    base = prompt_ids(prompt, chat_of(body))
     candidates, seen = [], set()
     for attempt in range(n * 5):
         t = 0.0 if attempt == 0 else temperature + 0.2 * (attempt // 2)
@@ -477,7 +573,7 @@ def api_replay():
     if err := need_model():
         return err
     body = request.json
-    ids = prompt_ids(body.get("prompt", ""))
+    ids = prompt_ids(body.get("prompt", ""), chat_of(body))
     answer = [int(i) for i in body.get("ids", [])] + [E.tokenizer.end_id]
     steps = []
     for t in answer:
@@ -498,20 +594,225 @@ def api_learn():
         return jsonify(error="Soru ve cevap boş olamaz."), 400
     unknown = unknown_chars(prompt + answer)
     if unknown:
-        return jsonify(error=f"Sözlükte olmayan karakterler var: {' '.join(unknown)}. Bunları öğretmek için veriye ekleyip sıfırdan eğitmelisin."), 400
+        return jsonify(error=f"Sözlükte olmayan karakterler var: {' '.join(unknown)}. Bunları içeren bir metinle 'Eğitime devam' dersen sözlüğe eklenirler."), 400
     steps = int(body.get("steps", 60))
-    mode = E.data["mode"]
+    mode = chat_of(body)
     E.learned.append({"prompt": prompt, "answer": answer, "mode": mode})
     E.stream = build_stream(E.tokenizer, E.data, E.learned, E.model.cfg.block_size)
     seq = encode_example(E.tokenizer, mode, prompt, answer)[-(E.model.cfg.block_size + 1):]
     focus = (torch.tensor([seq[:-1]]), torch.tensor([seq[1:]]))
-    E.last_learn = {"prompt": prompt, "answer": answer, "before": answer_probability(prompt, answer), "done": False}
+    E.last_learn = {"prompt": prompt, "answer": answer, "chat": mode,
+                    "before": answer_probability(prompt, answer, mode), "done": False}
     batch = int(E.train_cfg.get("batch_size") or 32)
-    start_job("learn", steps, float(body.get("lr", 2e-3)), batch, float(body.get("delay_ms", 15)), focus)
+    start_job("learn", steps, float(body.get("lr", 2e-3)), batch, float(body.get("delay_ms", 15)), focus, label="sohbet")
     return jsonify(ok=True, before=E.last_learn["before"])
 
 
+def busy():
+    if E.status == "training":
+        return jsonify(error="Model şu an eğitiliyor, bitmesini bekle ya da durdur."), 409
+    return None
+
+
+def model_list():
+    items = []
+    if MODELS_DIR.exists():
+        for p in sorted(MODELS_DIR.glob("*.pt"), key=lambda p: p.stat().st_mtime, reverse=True):
+            meta_path = p.with_suffix(".json")
+            meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
+            meta.update(name=p.stem, size_kb=round(p.stat().st_size / 1024))
+            items.append(meta)
+    return items
+
+
+@app.get("/api/models")
+def api_models():
+    return jsonify(current=E.name, loaded=E.model is not None, models=model_list())
+
+
+@app.post("/api/models/save")
+def api_models_save():
+    if err := need_model() or busy():
+        return err
+    E.name = safe_name(request.json.get("name", E.name))
+    save_checkpoint()
+    return jsonify(ok=True, name=E.name)
+
+
+@app.post("/api/models/load")
+def api_models_load():
+    if err := busy():
+        return err
+    name = safe_name(request.json.get("name", ""))
+    if not model_path(name).exists():
+        return jsonify(error="Böyle bir model yok."), 404
+    try:
+        load_checkpoint(model_path(name), name)
+    except Exception as e:
+        return jsonify(error=f"Model açılamadı: {e}"), 400
+    return jsonify(ok=True, name=E.name)
+
+
+@app.post("/api/models/new")
+def api_models_new():
+    if err := busy():
+        return err
+    name = safe_name(request.json.get("name", "yeni-model"))
+    if model_path(name).exists():
+        return jsonify(error="Bu isimde bir model zaten var."), 400
+    with E.lock:
+        E.model = E.tokenizer = E.optimizer = None
+        E.losses, E.runs, E.phases, E.learned = [], [], [], []
+        E.name, E.status, E.sample, E.probe, E.last_learn = name, "idle", "", "", None
+    return jsonify(ok=True, name=name)
+
+
+@app.post("/api/models/delete")
+def api_models_delete():
+    name = safe_name(request.json.get("name", ""))
+    if name == E.name and E.model is not None:
+        return jsonify(error="Açık olan modeli silemezsin. Önce başka bir model yükle."), 400
+    for p in (model_path(name), model_path(name).with_suffix(".json")):
+        p.unlink(missing_ok=True)
+    return jsonify(ok=True)
+
+
+@app.get("/api/models/download/<name>")
+def api_models_download(name):
+    path = model_path(name)
+    if not path.exists():
+        return jsonify(error="Böyle bir model yok."), 404
+    return send_file(path, as_attachment=True, download_name=path.name)
+
+
+def import_checkpoint(src, name):
+    ck = read_checkpoint(src)
+    MODELS_DIR.mkdir(exist_ok=True)
+    name = safe_name(name)
+    shutil.copyfile(src, model_path(name))
+    meta = dict(ck.get("meta") or {}, name=name)
+    model_path(name).with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    return name
+
+
+@app.post("/api/models/upload")
+def api_models_upload():
+    f = request.files.get("file")
+    if not f:
+        return jsonify(error="Dosya seçilmedi."), 400
+    base = safe_name(Path(f.filename or "model").stem)
+    name, i = base, 2
+    while model_path(name).exists():
+        name, i = f"{base}-{i}", i + 1
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp) / "upload.pt"
+        f.save(src)
+        try:
+            name = import_checkpoint(src, name)
+        except Exception as e:
+            return jsonify(error=f"Yüklenemedi: {e}"), 400
+    return jsonify(ok=True, name=name)
+
+
+class HubError(Exception):
+    pass
+
+
+def hub_api():
+    try:
+        from huggingface_hub import HfApi
+    except ImportError:
+        raise HubError("huggingface_hub kurulu değil: pip install huggingface_hub")
+    return HfApi()
+
+
+def hub_call(fn):
+    try:
+        return fn()
+    except HubError as e:
+        return jsonify(error=str(e)), 400
+    except Exception as e:
+        msg = str(e).splitlines()[0][:300] if str(e) else type(e).__name__
+        return jsonify(error=f"Hugging Face hatası: {msg}"), 400
+
+
+MODEL_CARD = """---
+library_name: pytorch
+tags: [kai, tiny-gpt, educational]
+---
+# {repo}
+
+kai ile eğitilmiş küçük GPT modelleri. Her `.pt` dosyası bir modeldir;
+kai arayüzündeki **Modeller → Hugging Face → Çek** ile indirip kaldığın yerden eğitmeye devam edebilirsin.
+"""
+
+
+@app.get("/api/hub/status")
+def api_hub_status():
+    def run():
+        try:
+            info = hub_api().whoami()
+        except HubError:
+            raise
+        except Exception:
+            return jsonify(user=None)
+        return jsonify(user=info.get("name"))
+    return hub_call(run)
+
+
+@app.post("/api/hub/push")
+def api_hub_push():
+    if err := need_model() or busy():
+        return err
+    repo_id = request.json.get("repo_id", "").strip()
+    if "/" not in repo_id:
+        return jsonify(error="Depo adı kullanıcı/depo biçiminde olmalı, örn. ali/kai-modelleri"), 400
+
+    def run():
+        api = hub_api()
+        save_checkpoint()
+        api.create_repo(repo_id, repo_type="model", private=True, exist_ok=True)
+        files = api.list_repo_files(repo_id)
+        if "README.md" not in files:
+            api.upload_file(path_or_fileobj=MODEL_CARD.format(repo=repo_id).encode(), path_in_repo="README.md",
+                            repo_id=repo_id, commit_message="Model kartı")
+        path = model_path(E.name)
+        api.upload_file(path_or_fileobj=str(path), path_in_repo=path.name, repo_id=repo_id,
+                        commit_message=f"{E.name}: {len(E.losses)} adım eğitim")
+        api.upload_file(path_or_fileobj=str(path.with_suffix(".json")), path_in_repo=path.with_suffix(".json").name,
+                        repo_id=repo_id, commit_message=f"{E.name}: bilgi")
+        return jsonify(ok=True, url=f"https://huggingface.co/{repo_id}", file=path.name)
+    return hub_call(run)
+
+
+@app.post("/api/hub/list")
+def api_hub_list():
+    repo_id = request.json.get("repo_id", "").strip()
+
+    def run():
+        files = hub_api().list_repo_files(repo_id)
+        return jsonify(models=sorted(f[:-3] for f in files if f.endswith(".pt")))
+    return hub_call(run)
+
+
+@app.post("/api/hub/pull")
+def api_hub_pull():
+    if err := busy():
+        return err
+    repo_id = request.json.get("repo_id", "").strip()
+    name = safe_name(request.json.get("name", ""))
+
+    def run():
+        from huggingface_hub import hf_hub_download
+        hub_api()
+        src = hf_hub_download(repo_id=repo_id, filename=f"{name}.pt")
+        import_checkpoint(src, name)
+        load_checkpoint(model_path(name), name)
+        return jsonify(ok=True, name=name)
+    return hub_call(run)
+
+
 if __name__ == "__main__":
-    load_checkpoint()
+    load_last_model()
     print("kai hazır → http://127.0.0.1:5000")
     app.run(host="127.0.0.1", port=5000, debug=False, threaded=True)

@@ -37,7 +37,28 @@ Model kartındaki **Mimari** bölümünden her parçayı ayrı ayrı açıp kapa
 
 Her "Sıfırdan eğit"te önceki eğitimin loss eğrisi saklanır (son 4 tanesi), böylece aynı veride mimarileri yan yana karşılaştırabilirsin.
 
-Model her eğitimden sonra `checkpoints/kai.pt` dosyasına kaydedilir. Sunucu yeniden başlatılınca kaldığı yerden devam eder.
+## Önce soru-cevap, sonra metin (devam eğitimi)
+
+Veri kartındaki **Eğitimde kullan** kutucuklarıyla soru-cevapları ve metni ayrı ayrı ya da birlikte seçebilirsin. **Eğitime devam** aynı modeli ve sözlüğü korur, sadece veriyi değiştirir:
+
+- **Soru-cevap + metin** birlikte: model ikisini de bilir.
+- **Sadece metin**: model soru-cevapları zamanla unutur (*catastrophic forgetting*). Bunu denemen öğretici olur.
+- Metinde sözlükte olmayan karakterler varsa sözlük büyütülür; embedding ve çıkış katmanına yeni satırlar eklenir.
+- Loss grafiğinde her eğitim aşaması kesikli bir çizgiyle işaretlenir.
+
+Sohbet kartındaki **Soru → cevap / Metin devamı** seçimi, girdinin modele nasıl verileceğini belirler.
+
+Gerçek LLM'lerde sıra genelde tersidir: önce büyük metinle ön eğitim (*pretraining*), sonra soru-cevapla ince ayar (*fine-tuning*).
+
+## Modelleri saklamak
+
+Açık model her eğitimden ve her öğretmeden sonra `checkpoints/<isim>.pt` dosyasına otomatik kaydedilir. Sunucuyu kapatıp açınca son açık model yüklenir. Üst bardaki **model** butonu **Modeller** penceresini açar:
+
+- **Farklı kaydet / Yeni boş model / Aç / Sil**
+- **İndir / .pt yükle**: modeli dosya olarak taşı
+- **Hugging Face**: modelleri gizli (private) bir Hugging Face deposuna gönder, başka bir bilgisayarda çek. Bir kerelik kurulum:
+  1. huggingface.co'da hesap aç ve *Settings → Access Tokens*'tan **Write** yetkili token oluştur.
+  2. Terminalde `hf auth login` çalıştır ve token'ı yapıştır. Token senin bilgisayarında kalır, kai onu görmez.
 
 ## Dosyalar
 
