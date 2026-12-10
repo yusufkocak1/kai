@@ -556,8 +556,11 @@ function renderCandidates() {
     el.innerHTML = `
       <div class="meta"><span>cevap ${i + 1} ${c.greedy ? "· en olası yol" : `· örneklendi (sıcaklık ${c.temperature})`}</span><span>güven %${(c.confidence * 100).toFixed(0)}</span></div>
       <div class="conf"><div style="width:${c.confidence * 100}%"></div></div>
-      <div class="text chips"></div>
+      <div class="plain"></div>
+      <details class="tok-details"${localStorage.getItem("kai.showTokens") === "1" ? " open" : ""}><summary>token'lar (${c.tokens.length})</summary><div class="text chips"></div></details>
       <div class="actions"><button class="ghost play">▶ ağda izle</button><button class="ghost good">✓ doğru bu</button></div>`;
+    el.querySelector(".plain").textContent = c.text.trim() || "(boş cevap)";
+    el.querySelector(".tok-details").addEventListener("toggle", (e) => localStorage.setItem("kai.showTokens", e.target.open ? "1" : "0"));
     const text = el.querySelector(".text");
     c.tokens.forEach(([id, t]) => text.appendChild(chip(id, t)));
     if (!c.tokens.length) text.innerHTML = `<span class="muted">(boş cevap)</span>`;

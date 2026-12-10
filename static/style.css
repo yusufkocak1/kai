@@ -205,6 +205,9 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .cand.playing { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(34,211,238,.15); }
 .cand .meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
 .cand .text { font-size: 15px; min-height: 22px; word-break: break-word; }
+.cand .plain { font-size: 16px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+.tok-details summary { cursor: pointer; font-size: 11.5px; color: var(--muted); user-select: none; }
+.tok-details[open] summary { margin-bottom: 8px; }
 .cand .actions { display: flex; gap: 6px; }
 .cand .actions button { flex: 1; padding: 7px; font-size: 12px; }
 .cand .actions .good { color: var(--good); border-color: rgba(52,211,153,.35); }

@@ -9,12 +9,10 @@ from pathlib import Path
 import torch
 from flask import Blueprint, jsonify, request
 
-try:
-    from peft import LoraConfig, PeftModel, get_peft_model
-    from transformers import AutoModelForCausalLM, AutoTokenizer
-    AVAILABLE, IMPORT_ERROR = True, ""
-except Exception as e:
-    AVAILABLE, IMPORT_ERROR = False, str(e)
+import importlib.util
+
+AVAILABLE = all(importlib.util.find_spec(m) for m in ("transformers", "peft"))
+IMPORT_ERROR = "" if AVAILABLE else "transformers veya peft bulunamadı"
 
 ROOT = Path(__file__).parent
 ADAPTERS_DIR = ROOT / "lora"
@@ -69,6 +67,7 @@ def device():
 
 
 def load_base(repo_id):
+    from transformers import AutoModelForCausalLM, AutoTokenizer
     tok = AutoTokenizer.from_pretrained(repo_id)
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
@@ -196,6 +195,7 @@ def busy():
 
 def load_job(repo_id, r, alpha, targets, adapter_path=None):
     try:
+        from peft import LoraConfig, PeftModel, get_peft_model
         threads_for_work()
         S.message = f"{repo_id} indiriliyor ve yükleniyor… (ilk seferde birkaç dakika sürebilir)"
         tok, base = load_base(repo_id)
