@@ -3,16 +3,8 @@ chcp 65001 >nul
 title kai - Turkce on egitim
 cd /d "%~dp0"
 
-set "PY="
-where py >nul 2>nul && set "PY=py -3"
-if not defined PY (
-    where python >nul 2>nul && set "PY=python"
-)
-if not defined PY (
-    echo Python bulunamadi.
-    echo Acilan sayfadan Python 3.11 veya ustunu kurun.
-    echo Kurulumda "Add python.exe to PATH" kutusunu isaretlemeyi unutmayin.
-    start "" "https://www.python.org/downloads/"
+call tools\setup-python.bat
+if errorlevel 1 (
     pause
     exit /b 1
 )

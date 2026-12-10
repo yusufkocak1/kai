@@ -8,9 +8,10 @@ Sıfırdan yazılmış, küçük ama **gerçek** bir GPT. Kendi verinle eğitirs
 
 ### Windows: tıkla çalıştır
 
-1. Bilgisayarında Python yoksa [python.org](https://www.python.org/downloads/) adresinden Python 3.11 veya üstünü kur. Kurulumda **"Add python.exe to PATH"** kutusunu işaretle.
-2. Repoyu indir: *Code → Download ZIP*, sonra ZIP'i bir klasöre çıkar.
-3. **`kai-baslat.bat`** dosyasına çift tıkla.
+1. Repoyu indir: *Code → Download ZIP*, sonra ZIP'i bir klasöre çıkar.
+2. **`kai-baslat.bat`** dosyasına çift tıkla.
+
+Python kurulu değilse bat dosyası Python 3.12'yi kendisi indirip yalnızca o kullanıcı için kurar. Yönetici izni gerekmez.
 
 İlk çalıştırmada gerekli paketler (PyTorch, Flask…) kurulur; bu birkaç dakika sürebilir. Sonraki açılışlar hızlıdır. Tarayıcı kendiliğinden açılır. Kapatmak için siyah pencereyi kapat.
 
