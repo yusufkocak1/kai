@@ -88,10 +88,13 @@ class CausalSelfAttention(nn.Module):
         kv_dim = self.n_kv * self.head_size
         self.qkv = nn.Linear(cfg.n_embd, cfg.n_embd + 2 * kv_dim)
         self.proj = nn.Linear(cfg.n_embd, cfg.n_embd)
-        mask = torch.tril(torch.ones(cfg.block_size, cfg.block_size, dtype=torch.bool))
-        self.register_buffer("mask", mask.view(1, 1, cfg.block_size, cfg.block_size))
+        self.set_block_size(cfg.block_size)
+
+    def set_block_size(self, n):
+        mask = torch.tril(torch.ones(n, n, dtype=torch.bool))
+        self.register_buffer("mask", mask.view(1, 1, n, n), persistent=False)
         if self.use_rope:
-            cos, sin = rope_tables(cfg.block_size, self.head_size)
+            cos, sin = rope_tables(n, self.head_size)
             self.register_buffer("rope_cos", cos, persistent=False)
             self.register_buffer("rope_sin", sin, persistent=False)
 
@@ -109,12 +112,15 @@ class CausalSelfAttention(nn.Module):
             group = self.n_head // self.n_kv
             k = k.repeat_interleave(group, dim=1)
             v = v.repeat_interleave(group, dim=1)
-        att = (q @ k.transpose(-2, -1)) / math.sqrt(hs)
-        att = att.masked_fill(~self.mask[:, :, :T, :T], float("-inf"))
-        att = F.softmax(att, dim=-1)
-        if record is not None:
+        if record is None:
+            y = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+        else:
+            att = (q @ k.transpose(-2, -1)) / math.sqrt(hs)
+            att = att.masked_fill(~self.mask[:, :, :T, :T], float("-inf"))
+            att = F.softmax(att, dim=-1)
             record["attention"] = att[0, :, -1, :]
-        y = (att @ v).transpose(1, 2).contiguous().view(B, T, C)
+            y = att @ v
+        y = y.transpose(1, 2).contiguous().view(B, T, C)
         return self.proj(y)
 
 
@@ -267,6 +273,17 @@ class GPT(nn.Module):
         return logits, loss
 
     @torch.no_grad()
+    def load_state_dict(self, state, strict=True, assign=False):
+        state = {k: v for k, v in state.items() if not k.endswith(".mask")}
+        return super().load_state_dict(state, strict=strict, assign=assign)
+
+    def set_block_size(self, n):
+        if self.cfg.pos != "rope":
+            raise ValueError("Bağlam sadece RoPE kullanan modellerde sonradan değiştirilebilir.")
+        self.cfg.block_size = n
+        for block in self.blocks:
+            block.attn.set_block_size(n)
+
     def resize_vocab(self, new_size):
         old = self.cfg.vocab_size
         emb = nn.Embedding(new_size, self.cfg.n_embd)

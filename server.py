@@ -477,9 +477,17 @@ def api_train():
         return jsonify(error=error), 400
     train_cfg = {k: body.get(k) for k in ("lr", "steps", "batch_size", "delay_ms")}
     reset = bool(body.get("reset")) or E.model is None
+    context_note = ""
     if not reset:
         current, wanted = E.model.cfg.to_dict(), arch.to_dict()
-        if any(current[k] != wanted[k] for k in ARCH_KEYS):
+        changed = [k for k in ARCH_KEYS if current[k] != wanted[k]]
+        if changed == ["block_size"] and current["pos"] == "rope":
+            with E.lock:
+                E.model.set_block_size(wanted["block_size"])
+            context_note = f" · bağlam {current['block_size']}→{wanted['block_size']}"
+        elif changed == ["block_size"]:
+            return jsonify(error="Bağlamı sonradan değiştirmek sadece RoPE kullanan modellerde olur. Öğrenilen pozisyonda her sıra için ayrı bir vektör ezberlendiği için yeni sıralar boş kalır; 'Sıfırdan eğit' gerekiyor."), 400
+        elif changed:
             return jsonify(error="Model mimarisini değiştirdin. Bunun için 'Sıfırdan eğit' gerekiyor."), 400
     if not corpus_of(data, []).strip():
         return jsonify(error="Veri boş. Önce birkaç örnek ya da biraz metin gir, ve eğitimde kullanılacak kaynağı işaretle."), 400
@@ -508,7 +516,7 @@ def api_train():
     E.stream = build_stream(E.tokenizer, data, E.learned, arch.block_size)
     E.probe = probe_of(data)
     E.last_learn = None
-    label = " + ".join(n for n, on in (("soru-cevap", data["use_pairs"]), ("metin", data["use_text"])) if on)
+    label = " + ".join(n for n, on in (("soru-cevap", data["use_pairs"]), ("metin", data["use_text"])) if on) + context_note
     start_job("train", int(train_cfg["steps"] or 800), float(train_cfg["lr"] or 3e-3),
               int(train_cfg["batch_size"] or 32), float(train_cfg["delay_ms"] or 0), label=label)
     return jsonify(ok=True, params=E.model.num_params(), active_params=E.model.active_params(),

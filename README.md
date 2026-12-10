@@ -70,6 +70,23 @@ Sohbet kartındaki **Soru → cevap / Metin devamı** seçimi, girdinin modele n
 
 Gerçek LLM'lerde sıra genelde tersidir: önce büyük metinle ön eğitim (*pretraining*), sonra soru-cevapla ince ayar (*fine-tuning*).
 
+## Bağlam (context) uzunluğu
+
+**Bağlam**, modelin aynı anda görebildiği en fazla token sayısıdır. Soru ve cevap birlikte bu sınırı aşarsa model cevabın sonlarına geldiğinde soruyu artık göremez.
+
+- Kaydırıcı 8–512 arası.
+- **Süre:** dikkat hesabı bağlamın karesiyle büyür. Örnek modelde (3 katman, 64 boyut, batch 32) CPU'da tek çekirdekte bir adım şu kadar sürer:
+
+  | Bağlam | Süre / adım |
+  |---|---|
+  | 64 | ~0,1 sn |
+  | 128 | ~0,2 sn |
+  | 256 | ~0,45 sn |
+  | 512 | ~1,1 sn |
+
+- **Eğitilmiş modelin bağlamını büyütmek:** RoPE kullanan modellerde parametre sayısı bağlama bağlı değildir. Kaydırıcıyı büyütüp **Eğitime devam** dersen model sıfırlanmadan yeni bağlamla eğitilmeye devam eder. Grafikte "bağlam 64→128" diye bir aşama çizgisi belirir. Gerçek modellerde bağlam da böyle sonradan uzatılır.
+- **Öğrenilen pozisyon kullanan modeller** (klasik) bunu yapamaz. Her sıra için ayrı bir vektör ezberlendiği için yeni sıralar boş kalır, *Sıfırdan eğit* gerekir.
+
 ## Hazır model: kai-sunum
 
 Repoyla birlikte, sunumda basit sorulara cevap verebilen eğitilmiş bir model gelir (`pretrained/kai-sunum.pt`). Uygulama ilk açılışta onu **Modeller** listesine ekler ve açar.
