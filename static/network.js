@@ -34,7 +34,15 @@ class NetworkView {
     new ResizeObserver(() => this.resize()).observe(canvas);
     canvas.addEventListener("mousemove", (e) => this.onMove(e));
     canvas.addEventListener("mouseleave", () => { this.hover = null; this.tooltip.hidden = true; });
+    this.live = true;
+    this.visible = true;
+    this.activeUntil = 0;
+    new IntersectionObserver(([e]) => { this.visible = e.isIntersecting; this.wake(); }).observe(canvas);
     requestAnimationFrame((t) => this.frame(t));
+  }
+
+  wake(ms = 900) {
+    this.activeUntil = Math.max(this.activeUntil, performance.now() + ms);
   }
 
   resize() {
@@ -46,10 +54,12 @@ class NetworkView {
     this.canvas.height = r.height * dpr;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (this.trace) this.build(this.trace, true);
+    this.wake();
   }
 
   setTrace(trace) {
     this.trace = trace;
+    this.wake();
     this.build(trace, false);
   }
 
@@ -174,6 +184,7 @@ class NetworkView {
   frame(now) {
     requestAnimationFrame((t) => this.frame(t));
     if (now - (this.lastFrame || 0) < 32) return;
+    if (!this.visible || (!this.live && !this.hover && now > this.activeUntil)) return;
     this.lastFrame = now;
     const ctx = this.ctx;
     if (!this.w) return;

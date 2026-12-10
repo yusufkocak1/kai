@@ -539,7 +539,7 @@ async function generate() {
     $("teachBox").hidden = false;
     $("teachInput").value = "";
     $("learnResult").hidden = true;
-    if (r.candidates.length) playCandidate(0);
+    if (r.candidates.length && S.liveNet) playCandidate(0);
   } catch (e) {
     $("trainMsg").textContent = e.message;
   } finally {
@@ -578,6 +578,7 @@ async function playCandidate(i) {
   const textEl = cards[i].querySelector(".text");
   const r = await api("/api/replay", { prompt: S.candidatePrompt, chat: S.chat, ids: c.tokens.map((t) => t[0]) });
   S.playing = true;
+  net.live = true;
   textEl.innerHTML = "";
   for (const step of r.steps) {
     if (token !== S.playToken) return;
@@ -585,6 +586,7 @@ async function playCandidate(i) {
     if (step.chosen[1] !== "<end>") textEl.appendChild(chip(step.chosen[0], step.chosen[1], "pop"));
     await new Promise((res) => setTimeout(res, 420));
   }
+  net.live = S.liveNet;
   if (token === S.playToken) {
     S.playing = false;
     cards[i].classList.remove("playing");
@@ -771,7 +773,17 @@ $("trainReset").onclick = () => train(true);
 $("trainMore").onclick = () => train(false);
 $("stopBtn").onclick = () => api("/api/stop", {});
 $("genBtn").onclick = generate;
-$("promptInput").addEventListener("input", debounce(() => { S.playToken++; S.playing = false; refreshPredict(); }, 120));
+const predictLive = debounce(() => refreshPredict(), 120), predictCalm = debounce(() => refreshPredict(), 450);
+$("promptInput").addEventListener("input", () => { S.playToken++; S.playing = false; net.live = S.liveNet; (S.liveNet ? predictLive : predictCalm)(); });
+function setLiveNet(on) {
+  S.liveNet = on;
+  net.live = on;
+  net.wake();
+  $("liveNet").checked = on;
+  localStorage.setItem("kai.liveNet", on ? "1" : "0");
+}
+$("liveNet").addEventListener("change", (e) => setLiveNet(e.target.checked));
+setLiveNet(localStorage.getItem("kai.liveNet") === "1");
 $("promptInput").addEventListener("keydown", (e) => { if (e.key === "Enter") generate(); });
 $("teachBtn").onclick = () => learn(S.candidatePrompt || $("promptInput").value.trim(), $("teachInput").value.trim());
 $("teachInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("teachBtn").click(); });
