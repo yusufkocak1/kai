@@ -254,6 +254,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .bulk .hint code { white-space: normal; }
 
 .tour-btn { background: linear-gradient(135deg, rgba(34,211,238,.18), rgba(167,139,250,.18)); border-color: rgba(167,139,250,.45); }
+body.touring .modal { z-index: 35; }
 .tour-layer { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
 .tour-layer[hidden] { display: none; }
 .tour-spot {

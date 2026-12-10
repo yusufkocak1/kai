@@ -222,10 +222,22 @@ const TOUR = [
   },
   {
     chapter: "Modern mimari",
+    target: () => unionRect($("archPreset"), document.querySelector(".arch")),
+    scrollTo: () => $("archPreset"),
+    title: "Klasik model nedir?",
+    body: () => `<p><b>Klasik model</b>, 2017'de çıkan Transformer'ın ve 2019'daki GPT-2'nin tarifidir. Her katmanda üç parça var:</p>
+      <ul><li><b>LayerNorm:</b> her adımda sayıları ortalayıp ölçekler, böylece sayılar ne patlar ne de söner.</li>
+      <li><b>GELU'lu MLP:</b> her nöron bir sayı hesaplar; GELU negatifleri yumuşakça kısan bir "eşik"tir.</li>
+      <li><b>Öğrenilen pozisyon:</b> 1., 2., 3. sıra için ayrı birer vektör ezberlenir. Model eğitimde görmediği kadar uzun metni bu yüzden zor anlar.</li></ul>
+      <p>Bu tarif hâlâ çalışıyor. "Modern" modeller iskeleti değiştirmeden bu üç parçayı daha iyileriyle değiştirdi.</p>`,
+    action: { label: "Klasik'i seç", run: () => applyArchPreset("classic") },
+  },
+  {
+    chapter: "Modern mimari",
     target: () => unionRect($("archPreset"), document.querySelector(".arch"), $("archHint")),
     scrollTo: () => $("archPreset"),
     title: "Klasik ve modern",
-    body: () => `<p>Bizim temel modelimiz 2019'daki GPT-2 ile aynı tasarım. Bugünkü modeller aynı iskeleti birkaç akıllı değişiklikle kullanır:</p>
+    body: () => `<p><b>Modern model</b>, Llama, Qwen, DeepSeek gibi bugünkü modellerin tarifidir. İskelet aynı, üç parça değişti:</p>
       <ul><li><b>RMSNorm:</b> sayıları dengede tutan daha basit ve hızlı bir yöntem.</li>
       <li><b>SwiGLU:</b> nöronların önüne bir "kapı" koyar; kapı, sinyalin ne kadarının geçeceğine karar verir.</li>
       <li><b>RoPE:</b> kelimelerin sırasını, onları farklı açılarla "döndürerek" kodlar. Model böylece iki kelime arasındaki uzaklığı daha kolay anlar.</li></ul>`,
@@ -264,15 +276,51 @@ const TOUR = [
       <p>Modeller menüsünden modeli isimle saklayabilir, dosya olarak indirebilir ya da <b>Hugging Face</b>'e gönderebilirsin. Hugging Face, yapay zekâ modelleri için GitHub gibi bir şey.</p>`,
   },
   {
+    chapter: "Fine-tuning",
+    target: () => unionRect($("trainReset"), $("trainMore")),
+    scrollTo: () => $("trainMore"),
+    title: "Ön eğitim ve ince ayar",
+    body: () => `<p>Büyük modeller iki aşamada eğitilir:</p>
+      <ul><li><b>Ön eğitim (pre-training):</b> internetin büyük kısmını okuyup sıradaki kelimeyi tahmin etmeyi öğrenir. Okulda genel kültür almak gibi. Aylar sürer, milyonlarca dolar tutar.</li>
+      <li><b>İnce ayar (fine-tuning):</b> hazır modeli alıp küçük ve özel bir veriyle biraz daha eğitmek. İşe girince şirketin işini öğrenmek gibi. Birkaç dakika ya da saat sürer.</li></ul>
+      <p>Önemli nokta: ince ayarda model <b>sıfırdan başlamaz</b>, bildiklerinin üstüne ekler. Burada <b>"Sıfırdan eğit"</b> ön eğitimdir, <b>"Eğitime devam"</b> ise ince ayardır.</p>`,
+  },
+  {
+    chapter: "Fine-tuning",
+    target: () => $("trainMore"),
+    title: "kai'de fine-tuning nasıl yapılır?",
+    body: () => `<p>Üç yolu var:</p>
+      <ul><li><b>Yeni veriyle devam:</b> veriye yeni soru-cevaplar ekle, öğrenme hızını düşür (0.001 gibi), <b>"Eğitime devam"</b>a bas. Grafikte yeni bir aşama çizgisi belirir.</li>
+      <li><b>Konuşarak öğretme:</b> tek bir yanlış cevabı düzeltirsin, model o örnekle birkaç adım eğitilir. Buna <b>SFT</b> (gözetimli ince ayar) denir.</li>
+      <li><b>3 cevaptan seçme:</b> "bu daha iyi" demek, ChatGPT'yi eğiten <b>RLHF / DPO</b> fikrinin minik bir hâlidir.</li></ul>
+      <div class="tour-warn">Tuzak: sadece yeni veriyle eğitirsen model eskiyi unutur (<b>catastrophic forgetting</b>). Eski veriyi de karışımda tut ve öğrenme hızını küçük seç.</div>`,
+  },
+  {
+    chapter: "Fine-tuning",
+    title: "LoRA: modelin üstüne yama",
+    body: () => `<p>kai küçük olduğu için ince ayarda <b>bütün</b> parametrelerini güncelliyoruz. 70 milyarlık bir modelde bu çok pahalı.</p>
+      <p><b>LoRA</b> asıl ağırlıkları dondurur ve her katmanın yanına çok küçük iki matris ekler. Sadece onlar eğitilir. Parametrelerin %1'inden azı değişir, sonuç neredeyse aynı olur. Eğitilen "yama" birkaç MB tutar ve takılıp çıkarılabilir.</p>
+      <p>Evdeki bir ekran kartıyla Llama veya Qwen'e ince ayar yapanlar çoğunlukla LoRA (ya da hafızayı daha da azaltan <b>QLoRA</b>) kullanır.</p>`,
+  },
+  {
+    chapter: "Fine-tuning",
+    target: () => ($("modelsModal").hidden ? $("modelBtn") : document.querySelector("#modelsModal .modal-card")),
+    title: "Model içe aktarmak",
+    body: () => `<p>Modeller menüsünden başkasının eğittiği bir kai modelini <b>.pt dosyası</b> olarak yükleyebilir ya da <b>Hugging Face</b>'ten çekebilirsin. Repoyla gelen <b>kai-sunum</b> modeli de böyle eklendi: 100 bin soru-cevapla eğitildi, sen onun üstüne ince ayar yapabilirsin.</p>
+      <p>Llama veya GPT-2 gibi yabancı bir modeli doğrudan buraya alamayız. Bir model iki parçadır: <b>mimari</b> (tarif) ve <b>ağırlıklar</b> (sayılar). Sayılar ancak aynı tarife ve aynı tokenizer'a uyar.</p>
+      <p>Gerçek dünyada akış şöyle: Hugging Face'ten hazır modeli indir → kendi verinle LoRA ince ayarı yap → Ollama gibi bir araçla bilgisayarında çalıştır.</p>`,
+    action: { label: "Modeller menüsünü aç", run: () => { openModels(); setTimeout(() => Tour.render(), 400); } },
+  },
+  {
     chapter: "Özet",
     title: "Özetle bir LLM",
     body: () => `<div class="tour-flow">
         <span>metin</span><i>→</i><span>token'lar</span><i>→</i><span>Transformer</span><i>→</i><span>olasılıklar</span><i>→</i><span>sıradaki token</span>
       </div>
       <p>Hepsi bu. ChatGPT ile kai arasındaki fark yöntemde değil, <b>ölçekte</b>:</p>
-      <ul><li>Veri: bizde birkaç cümle; onlarda trilyonlarca kelime.</li>
-      <li>Parametre: bizde 30 bin; onlarda yüz milyarlarca.</li>
-      <li>Eğitim: bizde saniyeler; onlarda binlerce GPU'da aylar.</li>
+      <ul><li>Veri: bizde en fazla 100 bin kısa soru-cevap; onlarda trilyonlarca kelime.</li>
+      <li>Parametre: bizde birkaç yüz bin; onlarda yüz milyarlarca.</li>
+      <li>Eğitim: bizde dakikalar; onlarda binlerce GPU'da aylar.</li>
       <li>Sonrası: insan geri bildirimiyle ince ayar (RLHF) ve güvenlik eğitimi.</li></ul>
       <p>Şimdi sıra sende: bir şey yaz ve modelin içinde ne olduğunu izle. 🎉</p>`,
   },
@@ -286,6 +334,7 @@ const Tour = {
   start(at = 0) {
     this.active = true;
     $("tourLayer").hidden = false;
+    document.body.classList.add("touring");
     this.go(at);
     this.loop();
   },
@@ -293,6 +342,7 @@ const Tour = {
   stop() {
     this.active = false;
     $("tourLayer").hidden = true;
+    document.body.classList.remove("touring");
   },
 
   go(i) {
