@@ -1,0 +1,1500 @@
+S: 0 artı 0 kaç
+C: 0 artı 0, 0 eder.
+
+S: 0 artı 20 kaç
+C: 0 artı 20, 20 eder.
+
+S: 0 artı 40 kaç
+C: 0 artı 40, 40 eder.
+
+S: 0 artı 60 kaç
+C: 0 artı 60, 60 eder.
+
+S: 0 artı 80 kaç
+C: 0 artı 80, 80 eder.
+
+S: 1 artı 1 kaç
+C: 1 artı 1, 2 eder.
+
+S: 1 artı 21 kaç
+C: 1 artı 21, 22 eder.
+
+S: 1 artı 41 kaç
+C: 1 artı 41, 42 eder.
+
+S: 1 artı 61 kaç
+C: 1 artı 61, 62 eder.
+
+S: 1 artı 81 kaç
+C: 1 artı 81, 82 eder.
+
+S: 2 artı 2 kaç
+C: 2 artı 2, 4 eder.
+
+S: 2 artı 22 kaç
+C: 2 artı 22, 24 eder.
+
+S: 2 artı 42 kaç
+C: 2 artı 42, 44 eder.
+
+S: 2 artı 62 kaç
+C: 2 artı 62, 64 eder.
+
+S: 2 artı 82 kaç
+C: 2 artı 82, 84 eder.
+
+S: 3 artı 3 kaç
+C: 3 artı 3, 6 eder.
+
+S: 3 artı 23 kaç
+C: 3 artı 23, 26 eder.
+
+S: 3 artı 43 kaç
+C: 3 artı 43, 46 eder.
+
+S: 3 artı 63 kaç
+C: 3 artı 63, 66 eder.
+
+S: 3 artı 83 kaç
+C: 3 artı 83, 86 eder.
+
+S: 4 artı 4 kaç
+C: 4 artı 4, 8 eder.
+
+S: 4 artı 24 kaç
+C: 4 artı 24, 28 eder.
+
+S: 4 artı 44 kaç
+C: 4 artı 44, 48 eder.
+
+S: 4 artı 64 kaç
+C: 4 artı 64, 68 eder.
+
+S: 4 artı 84 kaç
+C: 4 artı 84, 88 eder.
+
+S: 5 artı 5 kaç
+C: 5 artı 5, 10 eder.
+
+S: 5 artı 25 kaç
+C: 5 artı 25, 30 eder.
+
+S: 5 artı 45 kaç
+C: 5 artı 45, 50 eder.
+
+S: 5 artı 65 kaç
+C: 5 artı 65, 70 eder.
+
+S: 5 artı 85 kaç
+C: 5 artı 85, 90 eder.
+
+S: 6 artı 6 kaç
+C: 6 artı 6, 12 eder.
+
+S: 6 artı 26 kaç
+C: 6 artı 26, 32 eder.
+
+S: 6 artı 46 kaç
+C: 6 artı 46, 52 eder.
+
+S: 6 artı 66 kaç
+C: 6 artı 66, 72 eder.
+
+S: 6 artı 86 kaç
+C: 6 artı 86, 92 eder.
+
+S: 7 artı 7 kaç
+C: 7 artı 7, 14 eder.
+
+S: 7 artı 27 kaç
+C: 7 artı 27, 34 eder.
+
+S: 7 artı 47 kaç
+C: 7 artı 47, 54 eder.
+
+S: 7 artı 67 kaç
+C: 7 artı 67, 74 eder.
+
+S: 7 artı 87 kaç
+C: 7 artı 87, 94 eder.
+
+S: 8 artı 8 kaç
+C: 8 artı 8, 16 eder.
+
+S: 8 artı 28 kaç
+C: 8 artı 28, 36 eder.
+
+S: 8 artı 48 kaç
+C: 8 artı 48, 56 eder.
+
+S: 8 artı 68 kaç
+C: 8 artı 68, 76 eder.
+
+S: 8 artı 88 kaç
+C: 8 artı 88, 96 eder.
+
+S: 9 artı 9 kaç
+C: 9 artı 9, 18 eder.
+
+S: 9 artı 29 kaç
+C: 9 artı 29, 38 eder.
+
+S: 9 artı 49 kaç
+C: 9 artı 49, 58 eder.
+
+S: 9 artı 69 kaç
+C: 9 artı 69, 78 eder.
+
+S: 9 artı 89 kaç
+C: 9 artı 89, 98 eder.
+
+S: 10 artı 10 kaç
+C: 10 artı 10, 20 eder.
+
+S: 10 artı 30 kaç
+C: 10 artı 30, 40 eder.
+
+S: 10 artı 50 kaç
+C: 10 artı 50, 60 eder.
+
+S: 10 artı 70 kaç
+C: 10 artı 70, 80 eder.
+
+S: 10 artı 90 kaç
+C: 10 artı 90, 100 eder.
+
+S: 11 artı 11 kaç
+C: 11 artı 11, 22 eder.
+
+S: 11 artı 31 kaç
+C: 11 artı 31, 42 eder.
+
+S: 11 artı 51 kaç
+C: 11 artı 51, 62 eder.
+
+S: 11 artı 71 kaç
+C: 11 artı 71, 82 eder.
+
+S: 11 artı 91 kaç
+C: 11 artı 91, 102 eder.
+
+S: 12 artı 12 kaç
+C: 12 artı 12, 24 eder.
+
+S: 12 artı 32 kaç
+C: 12 artı 32, 44 eder.
+
+S: 12 artı 52 kaç
+C: 12 artı 52, 64 eder.
+
+S: 12 artı 72 kaç
+C: 12 artı 72, 84 eder.
+
+S: 12 artı 92 kaç
+C: 12 artı 92, 104 eder.
+
+S: 13 artı 13 kaç
+C: 13 artı 13, 26 eder.
+
+S: 13 artı 33 kaç
+C: 13 artı 33, 46 eder.
+
+S: 13 artı 53 kaç
+C: 13 artı 53, 66 eder.
+
+S: 13 artı 73 kaç
+C: 13 artı 73, 86 eder.
+
+S: 13 artı 93 kaç
+C: 13 artı 93, 106 eder.
+
+S: 14 artı 14 kaç
+C: 14 artı 14, 28 eder.
+
+S: 14 artı 34 kaç
+C: 14 artı 34, 48 eder.
+
+S: 14 artı 54 kaç
+C: 14 artı 54, 68 eder.
+
+S: 14 artı 74 kaç
+C: 14 artı 74, 88 eder.
+
+S: 14 artı 94 kaç
+C: 14 artı 94, 108 eder.
+
+S: 15 artı 15 kaç
+C: 15 artı 15, 30 eder.
+
+S: 15 artı 35 kaç
+C: 15 artı 35, 50 eder.
+
+S: 15 artı 55 kaç
+C: 15 artı 55, 70 eder.
+
+S: 15 artı 75 kaç
+C: 15 artı 75, 90 eder.
+
+S: 15 artı 95 kaç
+C: 15 artı 95, 110 eder.
+
+S: 16 artı 16 kaç
+C: 16 artı 16, 32 eder.
+
+S: 16 artı 36 kaç
+C: 16 artı 36, 52 eder.
+
+S: 16 artı 56 kaç
+C: 16 artı 56, 72 eder.
+
+S: 16 artı 76 kaç
+C: 16 artı 76, 92 eder.
+
+S: 16 artı 96 kaç
+C: 16 artı 96, 112 eder.
+
+S: 17 artı 17 kaç
+C: 17 artı 17, 34 eder.
+
+S: 17 artı 37 kaç
+C: 17 artı 37, 54 eder.
+
+S: 17 artı 57 kaç
+C: 17 artı 57, 74 eder.
+
+S: 17 artı 77 kaç
+C: 17 artı 77, 94 eder.
+
+S: 17 artı 97 kaç
+C: 17 artı 97, 114 eder.
+
+S: 18 artı 18 kaç
+C: 18 artı 18, 36 eder.
+
+S: 18 artı 38 kaç
+C: 18 artı 38, 56 eder.
+
+S: 18 artı 58 kaç
+C: 18 artı 58, 76 eder.
+
+S: 18 artı 78 kaç
+C: 18 artı 78, 96 eder.
+
+S: 18 artı 98 kaç
+C: 18 artı 98, 116 eder.
+
+S: 19 artı 19 kaç
+C: 19 artı 19, 38 eder.
+
+S: 19 artı 39 kaç
+C: 19 artı 39, 58 eder.
+
+S: 19 artı 59 kaç
+C: 19 artı 59, 78 eder.
+
+S: 19 artı 79 kaç
+C: 19 artı 79, 98 eder.
+
+S: 19 artı 99 kaç
+C: 19 artı 99, 118 eder.
+
+S: 20 artı 0 kaç
+C: 20 artı 0, 20 eder.
+
+S: 20 artı 20 kaç
+C: 20 artı 20, 40 eder.
+
+S: 20 artı 40 kaç
+C: 20 artı 40, 60 eder.
+
+S: 20 artı 60 kaç
+C: 20 artı 60, 80 eder.
+
+S: 20 artı 80 kaç
+C: 20 artı 80, 100 eder.
+
+S: 21 artı 1 kaç
+C: 21 artı 1, 22 eder.
+
+S: 21 artı 21 kaç
+C: 21 artı 21, 42 eder.
+
+S: 21 artı 41 kaç
+C: 21 artı 41, 62 eder.
+
+S: 21 artı 61 kaç
+C: 21 artı 61, 82 eder.
+
+S: 21 artı 81 kaç
+C: 21 artı 81, 102 eder.
+
+S: 22 artı 2 kaç
+C: 22 artı 2, 24 eder.
+
+S: 22 artı 22 kaç
+C: 22 artı 22, 44 eder.
+
+S: 22 artı 42 kaç
+C: 22 artı 42, 64 eder.
+
+S: 22 artı 62 kaç
+C: 22 artı 62, 84 eder.
+
+S: 22 artı 82 kaç
+C: 22 artı 82, 104 eder.
+
+S: 23 artı 3 kaç
+C: 23 artı 3, 26 eder.
+
+S: 23 artı 23 kaç
+C: 23 artı 23, 46 eder.
+
+S: 23 artı 43 kaç
+C: 23 artı 43, 66 eder.
+
+S: 23 artı 63 kaç
+C: 23 artı 63, 86 eder.
+
+S: 23 artı 83 kaç
+C: 23 artı 83, 106 eder.
+
+S: 24 artı 4 kaç
+C: 24 artı 4, 28 eder.
+
+S: 24 artı 24 kaç
+C: 24 artı 24, 48 eder.
+
+S: 24 artı 44 kaç
+C: 24 artı 44, 68 eder.
+
+S: 24 artı 64 kaç
+C: 24 artı 64, 88 eder.
+
+S: 24 artı 84 kaç
+C: 24 artı 84, 108 eder.
+
+S: 25 artı 5 kaç
+C: 25 artı 5, 30 eder.
+
+S: 25 artı 25 kaç
+C: 25 artı 25, 50 eder.
+
+S: 25 artı 45 kaç
+C: 25 artı 45, 70 eder.
+
+S: 25 artı 65 kaç
+C: 25 artı 65, 90 eder.
+
+S: 25 artı 85 kaç
+C: 25 artı 85, 110 eder.
+
+S: 26 artı 6 kaç
+C: 26 artı 6, 32 eder.
+
+S: 26 artı 26 kaç
+C: 26 artı 26, 52 eder.
+
+S: 26 artı 46 kaç
+C: 26 artı 46, 72 eder.
+
+S: 26 artı 66 kaç
+C: 26 artı 66, 92 eder.
+
+S: 26 artı 86 kaç
+C: 26 artı 86, 112 eder.
+
+S: 27 artı 7 kaç
+C: 27 artı 7, 34 eder.
+
+S: 27 artı 27 kaç
+C: 27 artı 27, 54 eder.
+
+S: 27 artı 47 kaç
+C: 27 artı 47, 74 eder.
+
+S: 27 artı 67 kaç
+C: 27 artı 67, 94 eder.
+
+S: 27 artı 87 kaç
+C: 27 artı 87, 114 eder.
+
+S: 28 artı 8 kaç
+C: 28 artı 8, 36 eder.
+
+S: 28 artı 28 kaç
+C: 28 artı 28, 56 eder.
+
+S: 28 artı 48 kaç
+C: 28 artı 48, 76 eder.
+
+S: 28 artı 68 kaç
+C: 28 artı 68, 96 eder.
+
+S: 28 artı 88 kaç
+C: 28 artı 88, 116 eder.
+
+S: 29 artı 9 kaç
+C: 29 artı 9, 38 eder.
+
+S: 29 artı 29 kaç
+C: 29 artı 29, 58 eder.
+
+S: 29 artı 49 kaç
+C: 29 artı 49, 78 eder.
+
+S: 29 artı 69 kaç
+C: 29 artı 69, 98 eder.
+
+S: 29 artı 89 kaç
+C: 29 artı 89, 118 eder.
+
+S: 30 artı 10 kaç
+C: 30 artı 10, 40 eder.
+
+S: 30 artı 30 kaç
+C: 30 artı 30, 60 eder.
+
+S: 30 artı 50 kaç
+C: 30 artı 50, 80 eder.
+
+S: 30 artı 70 kaç
+C: 30 artı 70, 100 eder.
+
+S: 30 artı 90 kaç
+C: 30 artı 90, 120 eder.
+
+S: 31 artı 11 kaç
+C: 31 artı 11, 42 eder.
+
+S: 31 artı 31 kaç
+C: 31 artı 31, 62 eder.
+
+S: 31 artı 51 kaç
+C: 31 artı 51, 82 eder.
+
+S: 31 artı 71 kaç
+C: 31 artı 71, 102 eder.
+
+S: 31 artı 91 kaç
+C: 31 artı 91, 122 eder.
+
+S: 32 artı 12 kaç
+C: 32 artı 12, 44 eder.
+
+S: 32 artı 32 kaç
+C: 32 artı 32, 64 eder.
+
+S: 32 artı 52 kaç
+C: 32 artı 52, 84 eder.
+
+S: 32 artı 72 kaç
+C: 32 artı 72, 104 eder.
+
+S: 32 artı 92 kaç
+C: 32 artı 92, 124 eder.
+
+S: 33 artı 13 kaç
+C: 33 artı 13, 46 eder.
+
+S: 33 artı 33 kaç
+C: 33 artı 33, 66 eder.
+
+S: 33 artı 53 kaç
+C: 33 artı 53, 86 eder.
+
+S: 33 artı 73 kaç
+C: 33 artı 73, 106 eder.
+
+S: 33 artı 93 kaç
+C: 33 artı 93, 126 eder.
+
+S: 34 artı 14 kaç
+C: 34 artı 14, 48 eder.
+
+S: 34 artı 34 kaç
+C: 34 artı 34, 68 eder.
+
+S: 34 artı 54 kaç
+C: 34 artı 54, 88 eder.
+
+S: 34 artı 74 kaç
+C: 34 artı 74, 108 eder.
+
+S: 34 artı 94 kaç
+C: 34 artı 94, 128 eder.
+
+S: 35 artı 15 kaç
+C: 35 artı 15, 50 eder.
+
+S: 35 artı 35 kaç
+C: 35 artı 35, 70 eder.
+
+S: 35 artı 55 kaç
+C: 35 artı 55, 90 eder.
+
+S: 35 artı 75 kaç
+C: 35 artı 75, 110 eder.
+
+S: 35 artı 95 kaç
+C: 35 artı 95, 130 eder.
+
+S: 36 artı 16 kaç
+C: 36 artı 16, 52 eder.
+
+S: 36 artı 36 kaç
+C: 36 artı 36, 72 eder.
+
+S: 36 artı 56 kaç
+C: 36 artı 56, 92 eder.
+
+S: 36 artı 76 kaç
+C: 36 artı 76, 112 eder.
+
+S: 36 artı 96 kaç
+C: 36 artı 96, 132 eder.
+
+S: 37 artı 17 kaç
+C: 37 artı 17, 54 eder.
+
+S: 37 artı 37 kaç
+C: 37 artı 37, 74 eder.
+
+S: 37 artı 57 kaç
+C: 37 artı 57, 94 eder.
+
+S: 37 artı 77 kaç
+C: 37 artı 77, 114 eder.
+
+S: 37 artı 97 kaç
+C: 37 artı 97, 134 eder.
+
+S: 38 artı 18 kaç
+C: 38 artı 18, 56 eder.
+
+S: 38 artı 38 kaç
+C: 38 artı 38, 76 eder.
+
+S: 38 artı 58 kaç
+C: 38 artı 58, 96 eder.
+
+S: 38 artı 78 kaç
+C: 38 artı 78, 116 eder.
+
+S: 38 artı 98 kaç
+C: 38 artı 98, 136 eder.
+
+S: 39 artı 19 kaç
+C: 39 artı 19, 58 eder.
+
+S: 39 artı 39 kaç
+C: 39 artı 39, 78 eder.
+
+S: 39 artı 59 kaç
+C: 39 artı 59, 98 eder.
+
+S: 39 artı 79 kaç
+C: 39 artı 79, 118 eder.
+
+S: 39 artı 99 kaç
+C: 39 artı 99, 138 eder.
+
+S: 40 artı 0 kaç
+C: 40 artı 0, 40 eder.
+
+S: 40 artı 20 kaç
+C: 40 artı 20, 60 eder.
+
+S: 40 artı 40 kaç
+C: 40 artı 40, 80 eder.
+
+S: 40 artı 60 kaç
+C: 40 artı 60, 100 eder.
+
+S: 40 artı 80 kaç
+C: 40 artı 80, 120 eder.
+
+S: 41 artı 1 kaç
+C: 41 artı 1, 42 eder.
+
+S: 41 artı 21 kaç
+C: 41 artı 21, 62 eder.
+
+S: 41 artı 41 kaç
+C: 41 artı 41, 82 eder.
+
+S: 41 artı 61 kaç
+C: 41 artı 61, 102 eder.
+
+S: 41 artı 81 kaç
+C: 41 artı 81, 122 eder.
+
+S: 42 artı 2 kaç
+C: 42 artı 2, 44 eder.
+
+S: 42 artı 22 kaç
+C: 42 artı 22, 64 eder.
+
+S: 42 artı 42 kaç
+C: 42 artı 42, 84 eder.
+
+S: 42 artı 62 kaç
+C: 42 artı 62, 104 eder.
+
+S: 42 artı 82 kaç
+C: 42 artı 82, 124 eder.
+
+S: 43 artı 3 kaç
+C: 43 artı 3, 46 eder.
+
+S: 43 artı 23 kaç
+C: 43 artı 23, 66 eder.
+
+S: 43 artı 43 kaç
+C: 43 artı 43, 86 eder.
+
+S: 43 artı 63 kaç
+C: 43 artı 63, 106 eder.
+
+S: 43 artı 83 kaç
+C: 43 artı 83, 126 eder.
+
+S: 44 artı 4 kaç
+C: 44 artı 4, 48 eder.
+
+S: 44 artı 24 kaç
+C: 44 artı 24, 68 eder.
+
+S: 44 artı 44 kaç
+C: 44 artı 44, 88 eder.
+
+S: 44 artı 64 kaç
+C: 44 artı 64, 108 eder.
+
+S: 44 artı 84 kaç
+C: 44 artı 84, 128 eder.
+
+S: 45 artı 5 kaç
+C: 45 artı 5, 50 eder.
+
+S: 45 artı 25 kaç
+C: 45 artı 25, 70 eder.
+
+S: 45 artı 45 kaç
+C: 45 artı 45, 90 eder.
+
+S: 45 artı 65 kaç
+C: 45 artı 65, 110 eder.
+
+S: 45 artı 85 kaç
+C: 45 artı 85, 130 eder.
+
+S: 46 artı 6 kaç
+C: 46 artı 6, 52 eder.
+
+S: 46 artı 26 kaç
+C: 46 artı 26, 72 eder.
+
+S: 46 artı 46 kaç
+C: 46 artı 46, 92 eder.
+
+S: 46 artı 66 kaç
+C: 46 artı 66, 112 eder.
+
+S: 46 artı 86 kaç
+C: 46 artı 86, 132 eder.
+
+S: 47 artı 7 kaç
+C: 47 artı 7, 54 eder.
+
+S: 47 artı 27 kaç
+C: 47 artı 27, 74 eder.
+
+S: 47 artı 47 kaç
+C: 47 artı 47, 94 eder.
+
+S: 47 artı 67 kaç
+C: 47 artı 67, 114 eder.
+
+S: 47 artı 87 kaç
+C: 47 artı 87, 134 eder.
+
+S: 48 artı 8 kaç
+C: 48 artı 8, 56 eder.
+
+S: 48 artı 28 kaç
+C: 48 artı 28, 76 eder.
+
+S: 48 artı 48 kaç
+C: 48 artı 48, 96 eder.
+
+S: 48 artı 68 kaç
+C: 48 artı 68, 116 eder.
+
+S: 48 artı 88 kaç
+C: 48 artı 88, 136 eder.
+
+S: 49 artı 9 kaç
+C: 49 artı 9, 58 eder.
+
+S: 49 artı 29 kaç
+C: 49 artı 29, 78 eder.
+
+S: 49 artı 49 kaç
+C: 49 artı 49, 98 eder.
+
+S: 49 artı 69 kaç
+C: 49 artı 69, 118 eder.
+
+S: 49 artı 89 kaç
+C: 49 artı 89, 138 eder.
+
+S: 50 artı 10 kaç
+C: 50 artı 10, 60 eder.
+
+S: 50 artı 30 kaç
+C: 50 artı 30, 80 eder.
+
+S: 50 artı 50 kaç
+C: 50 artı 50, 100 eder.
+
+S: 50 artı 70 kaç
+C: 50 artı 70, 120 eder.
+
+S: 50 artı 90 kaç
+C: 50 artı 90, 140 eder.
+
+S: 51 artı 11 kaç
+C: 51 artı 11, 62 eder.
+
+S: 51 artı 31 kaç
+C: 51 artı 31, 82 eder.
+
+S: 51 artı 51 kaç
+C: 51 artı 51, 102 eder.
+
+S: 51 artı 71 kaç
+C: 51 artı 71, 122 eder.
+
+S: 51 artı 91 kaç
+C: 51 artı 91, 142 eder.
+
+S: 52 artı 12 kaç
+C: 52 artı 12, 64 eder.
+
+S: 52 artı 32 kaç
+C: 52 artı 32, 84 eder.
+
+S: 52 artı 52 kaç
+C: 52 artı 52, 104 eder.
+
+S: 52 artı 72 kaç
+C: 52 artı 72, 124 eder.
+
+S: 52 artı 92 kaç
+C: 52 artı 92, 144 eder.
+
+S: 53 artı 13 kaç
+C: 53 artı 13, 66 eder.
+
+S: 53 artı 33 kaç
+C: 53 artı 33, 86 eder.
+
+S: 53 artı 53 kaç
+C: 53 artı 53, 106 eder.
+
+S: 53 artı 73 kaç
+C: 53 artı 73, 126 eder.
+
+S: 53 artı 93 kaç
+C: 53 artı 93, 146 eder.
+
+S: 54 artı 14 kaç
+C: 54 artı 14, 68 eder.
+
+S: 54 artı 34 kaç
+C: 54 artı 34, 88 eder.
+
+S: 54 artı 54 kaç
+C: 54 artı 54, 108 eder.
+
+S: 54 artı 74 kaç
+C: 54 artı 74, 128 eder.
+
+S: 54 artı 94 kaç
+C: 54 artı 94, 148 eder.
+
+S: 55 artı 15 kaç
+C: 55 artı 15, 70 eder.
+
+S: 55 artı 35 kaç
+C: 55 artı 35, 90 eder.
+
+S: 55 artı 55 kaç
+C: 55 artı 55, 110 eder.
+
+S: 55 artı 75 kaç
+C: 55 artı 75, 130 eder.
+
+S: 55 artı 95 kaç
+C: 55 artı 95, 150 eder.
+
+S: 56 artı 16 kaç
+C: 56 artı 16, 72 eder.
+
+S: 56 artı 36 kaç
+C: 56 artı 36, 92 eder.
+
+S: 56 artı 56 kaç
+C: 56 artı 56, 112 eder.
+
+S: 56 artı 76 kaç
+C: 56 artı 76, 132 eder.
+
+S: 56 artı 96 kaç
+C: 56 artı 96, 152 eder.
+
+S: 57 artı 17 kaç
+C: 57 artı 17, 74 eder.
+
+S: 57 artı 37 kaç
+C: 57 artı 37, 94 eder.
+
+S: 57 artı 57 kaç
+C: 57 artı 57, 114 eder.
+
+S: 57 artı 77 kaç
+C: 57 artı 77, 134 eder.
+
+S: 57 artı 97 kaç
+C: 57 artı 97, 154 eder.
+
+S: 58 artı 18 kaç
+C: 58 artı 18, 76 eder.
+
+S: 58 artı 38 kaç
+C: 58 artı 38, 96 eder.
+
+S: 58 artı 58 kaç
+C: 58 artı 58, 116 eder.
+
+S: 58 artı 78 kaç
+C: 58 artı 78, 136 eder.
+
+S: 58 artı 98 kaç
+C: 58 artı 98, 156 eder.
+
+S: 59 artı 19 kaç
+C: 59 artı 19, 78 eder.
+
+S: 59 artı 39 kaç
+C: 59 artı 39, 98 eder.
+
+S: 59 artı 59 kaç
+C: 59 artı 59, 118 eder.
+
+S: 59 artı 79 kaç
+C: 59 artı 79, 138 eder.
+
+S: 59 artı 99 kaç
+C: 59 artı 99, 158 eder.
+
+S: 60 artı 0 kaç
+C: 60 artı 0, 60 eder.
+
+S: 60 artı 20 kaç
+C: 60 artı 20, 80 eder.
+
+S: 60 artı 40 kaç
+C: 60 artı 40, 100 eder.
+
+S: 60 artı 60 kaç
+C: 60 artı 60, 120 eder.
+
+S: 60 artı 80 kaç
+C: 60 artı 80, 140 eder.
+
+S: 61 artı 1 kaç
+C: 61 artı 1, 62 eder.
+
+S: 61 artı 21 kaç
+C: 61 artı 21, 82 eder.
+
+S: 61 artı 41 kaç
+C: 61 artı 41, 102 eder.
+
+S: 61 artı 61 kaç
+C: 61 artı 61, 122 eder.
+
+S: 61 artı 81 kaç
+C: 61 artı 81, 142 eder.
+
+S: 62 artı 2 kaç
+C: 62 artı 2, 64 eder.
+
+S: 62 artı 22 kaç
+C: 62 artı 22, 84 eder.
+
+S: 62 artı 42 kaç
+C: 62 artı 42, 104 eder.
+
+S: 62 artı 62 kaç
+C: 62 artı 62, 124 eder.
+
+S: 62 artı 82 kaç
+C: 62 artı 82, 144 eder.
+
+S: 63 artı 3 kaç
+C: 63 artı 3, 66 eder.
+
+S: 63 artı 23 kaç
+C: 63 artı 23, 86 eder.
+
+S: 63 artı 43 kaç
+C: 63 artı 43, 106 eder.
+
+S: 63 artı 63 kaç
+C: 63 artı 63, 126 eder.
+
+S: 63 artı 83 kaç
+C: 63 artı 83, 146 eder.
+
+S: 64 artı 4 kaç
+C: 64 artı 4, 68 eder.
+
+S: 64 artı 24 kaç
+C: 64 artı 24, 88 eder.
+
+S: 64 artı 44 kaç
+C: 64 artı 44, 108 eder.
+
+S: 64 artı 64 kaç
+C: 64 artı 64, 128 eder.
+
+S: 64 artı 84 kaç
+C: 64 artı 84, 148 eder.
+
+S: 65 artı 5 kaç
+C: 65 artı 5, 70 eder.
+
+S: 65 artı 25 kaç
+C: 65 artı 25, 90 eder.
+
+S: 65 artı 45 kaç
+C: 65 artı 45, 110 eder.
+
+S: 65 artı 65 kaç
+C: 65 artı 65, 130 eder.
+
+S: 65 artı 85 kaç
+C: 65 artı 85, 150 eder.
+
+S: 66 artı 6 kaç
+C: 66 artı 6, 72 eder.
+
+S: 66 artı 26 kaç
+C: 66 artı 26, 92 eder.
+
+S: 66 artı 46 kaç
+C: 66 artı 46, 112 eder.
+
+S: 66 artı 66 kaç
+C: 66 artı 66, 132 eder.
+
+S: 66 artı 86 kaç
+C: 66 artı 86, 152 eder.
+
+S: 67 artı 7 kaç
+C: 67 artı 7, 74 eder.
+
+S: 67 artı 27 kaç
+C: 67 artı 27, 94 eder.
+
+S: 67 artı 47 kaç
+C: 67 artı 47, 114 eder.
+
+S: 67 artı 67 kaç
+C: 67 artı 67, 134 eder.
+
+S: 67 artı 87 kaç
+C: 67 artı 87, 154 eder.
+
+S: 68 artı 8 kaç
+C: 68 artı 8, 76 eder.
+
+S: 68 artı 28 kaç
+C: 68 artı 28, 96 eder.
+
+S: 68 artı 48 kaç
+C: 68 artı 48, 116 eder.
+
+S: 68 artı 68 kaç
+C: 68 artı 68, 136 eder.
+
+S: 68 artı 88 kaç
+C: 68 artı 88, 156 eder.
+
+S: 69 artı 9 kaç
+C: 69 artı 9, 78 eder.
+
+S: 69 artı 29 kaç
+C: 69 artı 29, 98 eder.
+
+S: 69 artı 49 kaç
+C: 69 artı 49, 118 eder.
+
+S: 69 artı 69 kaç
+C: 69 artı 69, 138 eder.
+
+S: 69 artı 89 kaç
+C: 69 artı 89, 158 eder.
+
+S: 70 artı 10 kaç
+C: 70 artı 10, 80 eder.
+
+S: 70 artı 30 kaç
+C: 70 artı 30, 100 eder.
+
+S: 70 artı 50 kaç
+C: 70 artı 50, 120 eder.
+
+S: 70 artı 70 kaç
+C: 70 artı 70, 140 eder.
+
+S: 70 artı 90 kaç
+C: 70 artı 90, 160 eder.
+
+S: 71 artı 11 kaç
+C: 71 artı 11, 82 eder.
+
+S: 71 artı 31 kaç
+C: 71 artı 31, 102 eder.
+
+S: 71 artı 51 kaç
+C: 71 artı 51, 122 eder.
+
+S: 71 artı 71 kaç
+C: 71 artı 71, 142 eder.
+
+S: 71 artı 91 kaç
+C: 71 artı 91, 162 eder.
+
+S: 72 artı 12 kaç
+C: 72 artı 12, 84 eder.
+
+S: 72 artı 32 kaç
+C: 72 artı 32, 104 eder.
+
+S: 72 artı 52 kaç
+C: 72 artı 52, 124 eder.
+
+S: 72 artı 72 kaç
+C: 72 artı 72, 144 eder.
+
+S: 72 artı 92 kaç
+C: 72 artı 92, 164 eder.
+
+S: 73 artı 13 kaç
+C: 73 artı 13, 86 eder.
+
+S: 73 artı 33 kaç
+C: 73 artı 33, 106 eder.
+
+S: 73 artı 53 kaç
+C: 73 artı 53, 126 eder.
+
+S: 73 artı 73 kaç
+C: 73 artı 73, 146 eder.
+
+S: 73 artı 93 kaç
+C: 73 artı 93, 166 eder.
+
+S: 74 artı 14 kaç
+C: 74 artı 14, 88 eder.
+
+S: 74 artı 34 kaç
+C: 74 artı 34, 108 eder.
+
+S: 74 artı 54 kaç
+C: 74 artı 54, 128 eder.
+
+S: 74 artı 74 kaç
+C: 74 artı 74, 148 eder.
+
+S: 74 artı 94 kaç
+C: 74 artı 94, 168 eder.
+
+S: 75 artı 15 kaç
+C: 75 artı 15, 90 eder.
+
+S: 75 artı 35 kaç
+C: 75 artı 35, 110 eder.
+
+S: 75 artı 55 kaç
+C: 75 artı 55, 130 eder.
+
+S: 75 artı 75 kaç
+C: 75 artı 75, 150 eder.
+
+S: 75 artı 95 kaç
+C: 75 artı 95, 170 eder.
+
+S: 76 artı 16 kaç
+C: 76 artı 16, 92 eder.
+
+S: 76 artı 36 kaç
+C: 76 artı 36, 112 eder.
+
+S: 76 artı 56 kaç
+C: 76 artı 56, 132 eder.
+
+S: 76 artı 76 kaç
+C: 76 artı 76, 152 eder.
+
+S: 76 artı 96 kaç
+C: 76 artı 96, 172 eder.
+
+S: 77 artı 17 kaç
+C: 77 artı 17, 94 eder.
+
+S: 77 artı 37 kaç
+C: 77 artı 37, 114 eder.
+
+S: 77 artı 57 kaç
+C: 77 artı 57, 134 eder.
+
+S: 77 artı 77 kaç
+C: 77 artı 77, 154 eder.
+
+S: 77 artı 97 kaç
+C: 77 artı 97, 174 eder.
+
+S: 78 artı 18 kaç
+C: 78 artı 18, 96 eder.
+
+S: 78 artı 38 kaç
+C: 78 artı 38, 116 eder.
+
+S: 78 artı 58 kaç
+C: 78 artı 58, 136 eder.
+
+S: 78 artı 78 kaç
+C: 78 artı 78, 156 eder.
+
+S: 78 artı 98 kaç
+C: 78 artı 98, 176 eder.
+
+S: 79 artı 19 kaç
+C: 79 artı 19, 98 eder.
+
+S: 79 artı 39 kaç
+C: 79 artı 39, 118 eder.
+
+S: 79 artı 59 kaç
+C: 79 artı 59, 138 eder.
+
+S: 79 artı 79 kaç
+C: 79 artı 79, 158 eder.
+
+S: 79 artı 99 kaç
+C: 79 artı 99, 178 eder.
+
+S: 80 artı 0 kaç
+C: 80 artı 0, 80 eder.
+
+S: 80 artı 20 kaç
+C: 80 artı 20, 100 eder.
+
+S: 80 artı 40 kaç
+C: 80 artı 40, 120 eder.
+
+S: 80 artı 60 kaç
+C: 80 artı 60, 140 eder.
+
+S: 80 artı 80 kaç
+C: 80 artı 80, 160 eder.
+
+S: 81 artı 1 kaç
+C: 81 artı 1, 82 eder.
+
+S: 81 artı 21 kaç
+C: 81 artı 21, 102 eder.
+
+S: 81 artı 41 kaç
+C: 81 artı 41, 122 eder.
+
+S: 81 artı 61 kaç
+C: 81 artı 61, 142 eder.
+
+S: 81 artı 81 kaç
+C: 81 artı 81, 162 eder.
+
+S: 82 artı 2 kaç
+C: 82 artı 2, 84 eder.
+
+S: 82 artı 22 kaç
+C: 82 artı 22, 104 eder.
+
+S: 82 artı 42 kaç
+C: 82 artı 42, 124 eder.
+
+S: 82 artı 62 kaç
+C: 82 artı 62, 144 eder.
+
+S: 82 artı 82 kaç
+C: 82 artı 82, 164 eder.
+
+S: 83 artı 3 kaç
+C: 83 artı 3, 86 eder.
+
+S: 83 artı 23 kaç
+C: 83 artı 23, 106 eder.
+
+S: 83 artı 43 kaç
+C: 83 artı 43, 126 eder.
+
+S: 83 artı 63 kaç
+C: 83 artı 63, 146 eder.
+
+S: 83 artı 83 kaç
+C: 83 artı 83, 166 eder.
+
+S: 84 artı 4 kaç
+C: 84 artı 4, 88 eder.
+
+S: 84 artı 24 kaç
+C: 84 artı 24, 108 eder.
+
+S: 84 artı 44 kaç
+C: 84 artı 44, 128 eder.
+
+S: 84 artı 64 kaç
+C: 84 artı 64, 148 eder.
+
+S: 84 artı 84 kaç
+C: 84 artı 84, 168 eder.
+
+S: 85 artı 5 kaç
+C: 85 artı 5, 90 eder.
+
+S: 85 artı 25 kaç
+C: 85 artı 25, 110 eder.
+
+S: 85 artı 45 kaç
+C: 85 artı 45, 130 eder.
+
+S: 85 artı 65 kaç
+C: 85 artı 65, 150 eder.
+
+S: 85 artı 85 kaç
+C: 85 artı 85, 170 eder.
+
+S: 86 artı 6 kaç
+C: 86 artı 6, 92 eder.
+
+S: 86 artı 26 kaç
+C: 86 artı 26, 112 eder.
+
+S: 86 artı 46 kaç
+C: 86 artı 46, 132 eder.
+
+S: 86 artı 66 kaç
+C: 86 artı 66, 152 eder.
+
+S: 86 artı 86 kaç
+C: 86 artı 86, 172 eder.
+
+S: 87 artı 7 kaç
+C: 87 artı 7, 94 eder.
+
+S: 87 artı 27 kaç
+C: 87 artı 27, 114 eder.
+
+S: 87 artı 47 kaç
+C: 87 artı 47, 134 eder.
+
+S: 87 artı 67 kaç
+C: 87 artı 67, 154 eder.
+
+S: 87 artı 87 kaç
+C: 87 artı 87, 174 eder.
+
+S: 88 artı 8 kaç
+C: 88 artı 8, 96 eder.
+
+S: 88 artı 28 kaç
+C: 88 artı 28, 116 eder.
+
+S: 88 artı 48 kaç
+C: 88 artı 48, 136 eder.
+
+S: 88 artı 68 kaç
+C: 88 artı 68, 156 eder.
+
+S: 88 artı 88 kaç
+C: 88 artı 88, 176 eder.
+
+S: 89 artı 9 kaç
+C: 89 artı 9, 98 eder.
+
+S: 89 artı 29 kaç
+C: 89 artı 29, 118 eder.
+
+S: 89 artı 49 kaç
+C: 89 artı 49, 138 eder.
+
+S: 89 artı 69 kaç
+C: 89 artı 69, 158 eder.
+
+S: 89 artı 89 kaç
+C: 89 artı 89, 178 eder.
+
+S: 90 artı 10 kaç
+C: 90 artı 10, 100 eder.
+
+S: 90 artı 30 kaç
+C: 90 artı 30, 120 eder.
+
+S: 90 artı 50 kaç
+C: 90 artı 50, 140 eder.
+
+S: 90 artı 70 kaç
+C: 90 artı 70, 160 eder.
+
+S: 90 artı 90 kaç
+C: 90 artı 90, 180 eder.
+
+S: 91 artı 11 kaç
+C: 91 artı 11, 102 eder.
+
+S: 91 artı 31 kaç
+C: 91 artı 31, 122 eder.
+
+S: 91 artı 51 kaç
+C: 91 artı 51, 142 eder.
+
+S: 91 artı 71 kaç
+C: 91 artı 71, 162 eder.
+
+S: 91 artı 91 kaç
+C: 91 artı 91, 182 eder.
+
+S: 92 artı 12 kaç
+C: 92 artı 12, 104 eder.
+
+S: 92 artı 32 kaç
+C: 92 artı 32, 124 eder.
+
+S: 92 artı 52 kaç
+C: 92 artı 52, 144 eder.
+
+S: 92 artı 72 kaç
+C: 92 artı 72, 164 eder.
+
+S: 92 artı 92 kaç
+C: 92 artı 92, 184 eder.
+
+S: 93 artı 13 kaç
+C: 93 artı 13, 106 eder.
+
+S: 93 artı 33 kaç
+C: 93 artı 33, 126 eder.
+
+S: 93 artı 53 kaç
+C: 93 artı 53, 146 eder.
+
+S: 93 artı 73 kaç
+C: 93 artı 73, 166 eder.
+
+S: 93 artı 93 kaç
+C: 93 artı 93, 186 eder.
+
+S: 94 artı 14 kaç
+C: 94 artı 14, 108 eder.
+
+S: 94 artı 34 kaç
+C: 94 artı 34, 128 eder.
+
+S: 94 artı 54 kaç
+C: 94 artı 54, 148 eder.
+
+S: 94 artı 74 kaç
+C: 94 artı 74, 168 eder.
+
+S: 94 artı 94 kaç
+C: 94 artı 94, 188 eder.
+
+S: 95 artı 15 kaç
+C: 95 artı 15, 110 eder.
+
+S: 95 artı 35 kaç
+C: 95 artı 35, 130 eder.
+
+S: 95 artı 55 kaç
+C: 95 artı 55, 150 eder.
+
+S: 95 artı 75 kaç
+C: 95 artı 75, 170 eder.
+
+S: 95 artı 95 kaç
+C: 95 artı 95, 190 eder.
+
+S: 96 artı 16 kaç
+C: 96 artı 16, 112 eder.
+
+S: 96 artı 36 kaç
+C: 96 artı 36, 132 eder.
+
+S: 96 artı 56 kaç
+C: 96 artı 56, 152 eder.
+
+S: 96 artı 76 kaç
+C: 96 artı 76, 172 eder.
+
+S: 96 artı 96 kaç
+C: 96 artı 96, 192 eder.
+
+S: 97 artı 17 kaç
+C: 97 artı 17, 114 eder.
+
+S: 97 artı 37 kaç
+C: 97 artı 37, 134 eder.
+
+S: 97 artı 57 kaç
+C: 97 artı 57, 154 eder.
+
+S: 97 artı 77 kaç
+C: 97 artı 77, 174 eder.
+
+S: 97 artı 97 kaç
+C: 97 artı 97, 194 eder.
+
+S: 98 artı 18 kaç
+C: 98 artı 18, 116 eder.
+
+S: 98 artı 38 kaç
+C: 98 artı 38, 136 eder.
+
+S: 98 artı 58 kaç
+C: 98 artı 58, 156 eder.
+
+S: 98 artı 78 kaç
+C: 98 artı 78, 176 eder.
+
+S: 98 artı 98 kaç
+C: 98 artı 98, 196 eder.
+
+S: 99 artı 19 kaç
+C: 99 artı 19, 118 eder.
+
+S: 99 artı 39 kaç
+C: 99 artı 39, 138 eder.
+
+S: 99 artı 59 kaç
+C: 99 artı 59, 158 eder.
+
+S: 99 artı 79 kaç
+C: 99 artı 79, 178 eder.
+
+S: 99 artı 99 kaç
+C: 99 artı 99, 198 eder.
+

@@ -16,6 +16,7 @@ torch.set_num_threads(1)
 
 ROOT = Path(__file__).parent
 MODELS_DIR = ROOT / "checkpoints"
+PRETRAINED_DIR = ROOT / "pretrained"
 LAST_FILE = MODELS_DIR / "last.txt"
 REQUIRED_KEYS = {"config", "model", "optimizer", "tokenizer", "data"}
 MAX_TEXT_CHARS = 2_000_000
@@ -288,6 +289,15 @@ def load_checkpoint(path, name):
     E.status = "ready"
     LAST_FILE.parent.mkdir(exist_ok=True)
     LAST_FILE.write_text(E.name, encoding="utf-8")
+
+
+def install_pretrained():
+    MODELS_DIR.mkdir(exist_ok=True)
+    for src in sorted(PRETRAINED_DIR.glob("*.pt")):
+        for f in (src, src.with_suffix(".json")):
+            if f.exists() and not (MODELS_DIR / f.name).exists():
+                shutil.copy(f, MODELS_DIR / f.name)
+                print(f"Hazır model eklendi: {f.name}")
 
 
 def load_last_model():
@@ -821,6 +831,12 @@ def api_hub_pull():
 
 
 if __name__ == "__main__":
+    import sys
+    import webbrowser
+    install_pretrained()
     load_last_model()
-    print("kai hazır → http://127.0.0.1:5000")
+    url = "http://127.0.0.1:5000"
+    print(f"kai hazır → {url}")
+    if "--open" in sys.argv:
+        threading.Timer(1.5, webbrowser.open, args=[url]).start()
     app.run(host="127.0.0.1", port=5000, debug=False, threaded=True)

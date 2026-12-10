@@ -6,6 +6,16 @@ Sıfırdan yazılmış, küçük ama **gerçek** bir GPT. Kendi verinle eğitirs
 
 ## Kurulum
 
+### Windows: tıkla çalıştır
+
+1. Bilgisayarında Python yoksa [python.org](https://www.python.org/downloads/) adresinden Python 3.11 veya üstünü kur. Kurulumda **"Add python.exe to PATH"** kutusunu işaretle.
+2. Repoyu indir: *Code → Download ZIP*, sonra ZIP'i bir klasöre çıkar.
+3. **`kai-baslat.bat`** dosyasına çift tıkla.
+
+İlk çalıştırmada gerekli paketler (PyTorch, Flask…) kurulur; bu birkaç dakika sürebilir. Sonraki açılışlar hızlıdır. Tarayıcı kendiliğinden açılır. Kapatmak için siyah pencereyi kapat.
+
+### Mac / Linux
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
@@ -78,6 +88,9 @@ Açık model her eğitimden ve her öğretmeden sonra `checkpoints/<isim>.pt` do
 | `model.py` | GPT: embedding, causal self-attention, MLP; RMSNorm, SwiGLU, RoPE, GQA ve MoE seçenekleri |
 | `server.py` | Eğitim döngüsü, örnekleme, sohbetten öğrenme, API |
 | `static/` | Arayüz ve canlı ağ görselleştirmesi |
+| `tools/make_dataset.py` | ~100 bin soru-cevaplık hazır veriyi kurallarla üretir (`data/kai_100k.txt`) |
+| `pretrained/` | Repoyla gelen hazır eğitilmiş model; ilk açılışta *Modeller* listesine eklenir |
+| `kai-baslat.bat` | Windows'ta çift tıklayıp çalıştırma |
 | `mini_llm.py` | Ders 0: numpy ile elle backprop yapılan en basit model (`python mini_llm.py`) |
 
 ## Denemeler

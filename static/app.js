@@ -87,7 +87,8 @@ function setSliders(p) {
 function renderPairs() {
   const list = $("pairList");
   list.innerHTML = "";
-  S.pairs.forEach((p, i) => {
+  const shown = 100;
+  S.pairs.slice(0, shown).forEach((p, i) => {
     const row = document.createElement("div");
     row.className = "pair";
     row.innerHTML = `<input placeholder="girdi"><span class="arrow">→</span><input placeholder="çıktı"><button title="sil">✕</button>`;
@@ -99,6 +100,12 @@ function renderPairs() {
     row.querySelector("button").onclick = () => { S.pairs.splice(i, 1); renderPairs(); schedulePrepare(); };
     list.appendChild(row);
   });
+  if (S.pairs.length > shown) {
+    const more = document.createElement("div");
+    more.className = "pair-more";
+    more.textContent = `+ ${(S.pairs.length - shown).toLocaleString("tr-TR")} örnek daha (hepsi eğitimde kullanılıyor, sadece ilk ${shown} tanesi gösteriliyor)`;
+    list.appendChild(more);
+  }
   updateSourceCounts();
 }
 
@@ -688,6 +695,15 @@ $("fileInput").addEventListener("change", async (e) => {
   updateTextStats();
   schedulePrepare();
 });
+$("loadDataset").onclick = async () => {
+  if (S.pairs.length > 1 && !confirm("Mevcut çiftlerin yerine ~100 bin soru-cevaplık hazır veri yüklensin mi?")) return;
+  $("loadDataset").disabled = true;
+  const r = await api("/api/sample/kai_100k");
+  $("loadDataset").disabled = false;
+  S.pairs = parsePairs(r.text);
+  renderPairs();
+  schedulePrepare();
+};
 $("loadSample").onclick = async () => {
   const r = await api("/api/sample/masal");
   S.text = r.text;
