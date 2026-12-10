@@ -70,6 +70,24 @@ Sohbet kartındaki **Soru → cevap / Metin devamı** seçimi, girdinin modele n
 
 Gerçek LLM'lerde sıra genelde tersidir: önce büyük metinle ön eğitim (*pretraining*), sonra soru-cevapla ince ayar (*fine-tuning*).
 
+## Hazır model: kai-sunum
+
+Repoyla birlikte, sunumda basit sorulara cevap verebilen eğitilmiş bir model gelir (`pretrained/kai-sunum.pt`). Uygulama ilk açılışta onu **Modeller** listesine ekler ve açar.
+
+| | |
+|---|---|
+| Mimari | Modern + MoE: 3 katman, 4 head, 64 boyut, RMSNorm, SwiGLU, RoPE, GQA (2 KV head), 4 uzman (top-2), BPE |
+| Parametre | 282 bin (her token'da 179 bini çalışır) |
+| Veri | `data/kai_100k.txt`: 101 bin soru-cevap (sohbet, LLM kavramları, aritmetik, sayıların okunuşu, plakalar, başkentler, zıt anlamlılar, günler/aylar) |
+| Eğitim | 30.000 adım (lr 0.003) → 8.000 adım (lr 0.001) → yeni konular için 6.000 adım ince ayar; CPU'da ~1,5 saat |
+
+Sonuçlar:
+- Eğitimdeki temel sohbet soruları: **107/107**
+- Rastgele 300 eğitim sorusu: **299/300**
+- **Eğitimde hiç görülmeyen 100 toplama** (`data/kai_100k_test.txt`): **99/100**. Model toplamaları ezberlemedi, toplamayı öğrendi.
+
+Bunu da bil: model sadece veride gördüğü kalıpları bilir. "token nedir" sorusunu bilir ama "token ne demek" diye sorunca karıştırabilir. Veriyi değiştirmek için `python tools/make_dataset.py` dosyasını düzenleyip yeniden üret.
+
 ## LoRA stüdyosu: hazır bir modele ince ayar
 
 Üst bardaki **🧩 LoRA stüdyosu** (`/lora.html`) Hugging Face'ten önceden eğitilmiş gerçek bir dil modeli indirir ve ona kendi soru-cevaplarınla **LoRA** ince ayarı yapar.
