@@ -127,6 +127,45 @@ Ekranda canlı olarak şunlar görünür:
   - Elle kurmak için: `pip install torch --index-url https://download.pytorch.org/whl/cu128`
   - 12 GB'lık bir kartta (ör. RTX 5070) 0,5–3 milyar parametreli modeller rahat sığar.
 
+## Sıfırdan Türkçe dil modeli (ön eğitim)
+
+`pretrain/` klasörü, kai'nin model kodunu gerçek ölçekte kullanır. Amaç: kendi Türkçe tokenizer'ı olan ve internetteki Türkçe metinlerle sıfırdan eğitilen bir GPT. Bu, 0,5 milyar parametreli bir Türkçe modele giden yolun ilk basamağı.
+
+**Windows'ta tek tık:** `turkce-egit.bat`. Önce veriyi hazırlar (600M token), sonra 25M parametreli modeli eğitir. Yarıda kapatırsan tekrar çalıştır, kaldığı yerden devam eder.
+
+Elle çalıştırmak için:
+
+```bash
+python pretrain/prepare.py --tokens 600M --out data_tr               # ~1,2 GB veri, 32K sözlük
+python pretrain/train.py --preset 25m --data data_tr --out runs/tr25m
+python pretrain/sample.py --run runs/tr25m --prompt "İstanbul'da bir gün"
+```
+
+**Veri hazırlama** (`prepare.py`):
+- Kaynak: Hugging Face'teki [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) veri setinin Türkçe kısmı (`tur_Latn`, ~135 GB).
+- Dosyalar baştan sona indirilmez. Script yalnızca gereken parçaları okur.
+- Dil güveni 0,95'in altındaki ve 200 karakterden kısa belgeler atılır.
+- Byte-level BPE tokenizer'ı Türkçe metinle eğitilir. Bu yüzden Türkçe ekleri iyi böler: 8K sözlükle bile kelime başına ~2,05 token. Karşılaştırma için Qwen2.5'in tokenizer'ı ~2,58 token harcar.
+- Doğrulama verisi ayrı bir dosyadan (`test`) alınır. Model bu metinleri eğitimde hiç görmez.
+
+**Eğitim** (`train.py`):
+- Mimari: RMSNorm, SwiGLU, RoPE ve GQA. Giriş ve çıkış embedding'leri paylaşılır.
+- GPU'da bf16 hassasiyet kullanılır.
+- Gradient biriktirme ile her adım 65K token görür.
+- Öğrenme hızı önce ısınır, sonra kosinüs eğrisiyle düşer.
+- Her 250 adımda doğrulama loss'u ve örnek cümleler yazdırılır.
+- Kayıt dosyası: `runs/<isim>/ckpt.pt`. Log dosyası: `log.jsonl`.
+- `--tokens` verilmezse model, parametre sayısının 20 katı kadar token görür (Chinchilla kuralı).
+
+| Preset | Parametre | Bağlam | Varsayılan token | RTX 5070'te tahmini süre |
+|---|---|---|---|---|
+| `tiny` | 0,6M | 128 | 12M | CPU'da dakikalar (test için) |
+| `25m` | 25M | 512 | 500M | ~1 saat |
+| `100m` | 100M | 1024 | 2B | ~1 gün |
+| `500m` | 450M | 1024 | 9B | ~2 hafta (`--checkpointing --batch 4 --accum 32`) |
+
+Belleğin yetmezse `--batch` değerini düşür, `--accum` değerini aynı oranda artır. Linux/WSL'de `--compile` ile hız ~1,3 kat artar.
+
 ## Modelleri saklamak
 
 Açık model her eğitimden ve her öğretmeden sonra `checkpoints/<isim>.pt` dosyasına otomatik kaydedilir. Sunucuyu kapatıp açınca son açık model yüklenir. Üst bardaki **model** butonu **Modeller** penceresini açar:
@@ -148,6 +187,8 @@ Açık model her eğitimden ve her öğretmeden sonra `checkpoints/<isim>.pt` do
 | `static/` | Arayüz ve canlı ağ görselleştirmesi |
 | `tools/make_dataset.py` | ~100 bin soru-cevaplık hazır veriyi kurallarla üretir (`data/kai_100k.txt`) |
 | `pretrained/` | Repoyla gelen hazır eğitilmiş model; ilk açılışta *Modeller* listesine eklenir |
+| `pretrain/` | Sıfırdan Türkçe ön eğitim: veri + tokenizer (`prepare.py`), eğitim (`train.py`), metin üretme (`sample.py`) |
+| `turkce-egit.bat` | Windows'ta Türkçe ön eğitimi tek tıkla başlatır |
 | `kai-baslat.bat` | Windows'ta çift tıklayıp çalıştırma |
 | `mini_llm.py` | Ders 0: numpy ile elle backprop yapılan en basit model (`python mini_llm.py`) |
 

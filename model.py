@@ -4,6 +4,7 @@ from dataclasses import asdict, dataclass
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+import torch.utils.checkpoint
 
 AUX_LOSS_COEF = 0.01
 
@@ -21,6 +22,7 @@ class GPTConfig:
     pos: str = "learned"
     n_expert: int = 0
     top_k: int = 2
+    tie_embeddings: bool = False
 
     @property
     def kv_heads(self):
@@ -58,7 +60,8 @@ class RMSNorm(nn.Module):
         self.weight = nn.Parameter(torch.ones(dim))
 
     def forward(self, x):
-        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + self.eps) * self.weight
+        xf = x.float()
+        return (xf * torch.rsqrt(xf.pow(2).mean(-1, keepdim=True) + self.eps)).type_as(x) * self.weight
 
 
 def make_norm(cfg):
@@ -75,7 +78,7 @@ def apply_rope(x, cos, sin):
     T = x.shape[2]
     c, s = cos[:T], sin[:T]
     x1, x2 = x[..., 0::2], x[..., 1::2]
-    return torch.stack([x1 * c - x2 * s, x1 * s + x2 * c], dim=-1).flatten(-2)
+    return torch.stack([x1 * c - x2 * s, x1 * s + x2 * c], dim=-1).flatten(-2).type_as(x)
 
 
 class CausalSelfAttention(nn.Module):
@@ -166,12 +169,15 @@ class MoE(nn.Module):
         top_p, top_i = probs.topk(self.top_k, dim=-1)
         gates = top_p / top_p.sum(-1, keepdim=True)
 
-        out = torch.zeros_like(flat)
+        out = None
         for e, expert in enumerate(self.experts):
             rows, slot = (top_i == e).nonzero(as_tuple=True)
             if len(rows):
                 y, _ = expert.compute(flat[rows])
-                out.index_add_(0, rows, y * gates[rows, slot, None])
+                y = y * gates[rows, slot, None].to(y.dtype)
+                if out is None:
+                    out = torch.zeros(flat.shape, dtype=y.dtype, device=flat.device)
+                out.index_add_(0, rows, y)
 
         routed = F.one_hot(top_i, self.n_expert).float().sum(1).mean(0) / self.top_k
         self.aux_loss = self.n_expert * (routed * probs.mean(0)).sum()
@@ -228,7 +234,10 @@ class GPT(nn.Module):
         self.ln_f = make_norm(cfg)
         self.head = nn.Linear(cfg.n_embd, cfg.vocab_size, bias=False)
         self.apply(self._init_weights)
+        if cfg.tie_embeddings:
+            self.head.weight = self.tok_emb.weight
         self.last_ce = 0.0
+        self.grad_checkpointing = False
 
     @staticmethod
     def _init_weights(m):
@@ -257,6 +266,9 @@ class GPT(nn.Module):
             records.append({"embedding": x[0, -1]})
         for block in self.blocks:
             rec = {} if records is not None else None
+            if self.grad_checkpointing and self.training and rec is None:
+                x = torch.utils.checkpoint.checkpoint(block, x, use_reentrant=False)
+                continue
             x = block(x, rec)
             if rec is not None:
                 records.append(rec)
@@ -267,7 +279,7 @@ class GPT(nn.Module):
         loss = None
         if targets is not None:
             ce = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1), ignore_index=-1)
-            self.last_ce = ce.item()
+            self.last_ce = ce.detach()
             aux = sum(b.mlp.aux_loss for b in self.blocks if isinstance(b.mlp, MoE))
             loss = ce + AUX_LOSS_COEF * aux
         return logits, loss
@@ -292,6 +304,8 @@ class GPT(nn.Module):
         nn.init.normal_(head.weight, std=0.02)
         emb.weight[:old] = self.tok_emb.weight
         head.weight[:old] = self.head.weight
+        if self.cfg.tie_embeddings:
+            head.weight = emb.weight
         self.tok_emb, self.head = emb, head
         self.cfg.vocab_size = new_size
 

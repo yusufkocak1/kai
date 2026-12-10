@@ -338,7 +338,7 @@ def run_job(steps, lr, batch_size, delay_ms, focus=None):
             with E.lock:
                 E.model.train()
                 _, loss = E.model(xb, yb)
-                ce = E.model.last_ce
+                ce = float(E.model.last_ce)
                 if focus is not None:
                     _, focus_loss = E.model(focus[0], focus[1])
                     loss = loss + focus_loss

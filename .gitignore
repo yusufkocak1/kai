@@ -2,3 +2,5 @@ __pycache__/
 checkpoints/
 .venv/
 lora/
+data_tr/
+runs/
