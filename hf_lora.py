@@ -414,6 +414,48 @@ def save():
     return jsonify(meta)
 
 
+@bp.post("/api/lora/merge")
+def merge():
+    if (g := guard()):
+        return g
+    if not (S.repo_id or "").startswith("runs/"):
+        return jsonify(error="Yamayı modele gömmek sadece kendi Türkçe modellerinde (runs/…) var."), 400
+    import copy
+    import shutil
+    from model import GPT, GPTConfig
+    from pretrain.export_hf import import_state
+    base_name = S.repo_id.split("/", 1)[1]
+    overwrite = bool(request.json.get("overwrite"))
+    name = base_name if overwrite else safe_name(request.json.get("name") or f"{base_name}-{S.adapter or 'lora'}")
+    src, dst = RUNS_DIR / base_name, RUNS_DIR / name
+    if not overwrite and dst.exists():
+        return jsonify(error=f"runs/{name} zaten var. Başka bir isim seç."), 409
+    ck = torch.load(src / "ckpt.pt", map_location="cpu", weights_only=False)
+    with S.lock:
+        merged = copy.deepcopy(S.model).merge_and_unload()
+    cfg = GPTConfig(**ck["config"])
+    state = import_state(merged.state_dict(), cfg)
+    del merged
+    model = GPT(cfg)
+    model.load_state_dict(state)
+    dst.mkdir(parents=True, exist_ok=True)
+    if overwrite:
+        backup = src / "ckpt.before-lora.pt"
+        if not backup.exists():
+            shutil.copy2(src / "ckpt.pt", backup)
+    else:
+        for f in ("tokenizer.json", "config.json", "log.jsonl"):
+            if (src / f).exists():
+                shutil.copy2(src / f, dst / f)
+    history = ck.get("lora", []) + [{"adapter": S.adapter, "pairs": len(S.pairs), "steps": len(S.losses),
+                                     "settings": S.settings, "at": time.strftime("%Y-%m-%d %H:%M")}]
+    torch.save({"model": model.state_dict(), "step": ck.get("step", 0), "config": cfg.to_dict(), "args": ck["args"],
+                "lora": history}, dst / "ckpt.tmp")
+    (dst / "ckpt.tmp").replace(dst / "ckpt.pt")
+    shutil.rmtree(dst / "hf", ignore_errors=True)
+    return jsonify(ok=True, run=f"runs/{name}", overwrite=overwrite)
+
+
 @bp.post("/api/lora/open")
 def open_adapter():
     if (g := guard(need_model=False)):

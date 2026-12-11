@@ -331,3 +331,17 @@ $("pairsInput").value = localStorage.getItem("kai.loraPairs") || SAMPLE;
 $("repoId").value = localStorage.getItem("kai.loraRepo") || "";
 updatePairsInfo();
 refreshStatus().then(poll);
+
+async function mergeAdapter() {
+  const overwrite = $("mergeOverwrite").checked;
+  if (overwrite && !confirm("Asıl modelin üstüne yazılacak. Bu modele bağlı başka yamalar varsa artık doğru çalışmaz. Devam edilsin mi?")) return;
+  $("mergeMsg").className = "msg";
+  $("mergeMsg").textContent = "Gömülüyor…";
+  try {
+    const r = await api("/api/lora/merge", { name: $("mergeName").value.trim(), overwrite });
+    $("mergeMsg").className = "msg info";
+    $("mergeMsg").textContent = `Kaydedildi: ${r.run}. Türkçe model stüdyosunda açabilir ya da burada yükleyip üstüne yeni yama yapabilirsin.`;
+    refreshStatus();
+  } catch (e) { $("mergeMsg").textContent = e.message; }
+}
+$("mergeBtn").onclick = mergeAdapter;

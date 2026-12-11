@@ -57,6 +57,32 @@ def convert_state(state, cfg):
     return {k: v.detach().float().contiguous().clone() for k, v in out.items()}
 
 
+def import_state(hf_state, cfg):
+    """Inverse of convert_state: Hugging Face Llama weights back to our GPT layout."""
+    hs = cfg.head_size
+    back = torch.argsort(rope_order(hs))
+
+    def by_head(t, heads):
+        return t.view(heads, hs, *t.shape[1:])[:, back].reshape(t.shape)
+
+    src = {k.removeprefix("base_model.model."): v for k, v in hf_state.items()}
+    out = {"tok_emb.weight": src["model.embed_tokens.weight"], "ln_f.weight": src["model.norm.weight"]}
+    out["head.weight"] = out["tok_emb.weight"] if cfg.tie_embeddings else src["lm_head.weight"]
+    for i in range(cfg.n_layer):
+        s_, d = f"model.layers.{i}.", f"blocks.{i}."
+        for kind in ("weight", "bias"):
+            out[d + "attn.qkv." + kind] = torch.cat([by_head(src[s_ + "self_attn.q_proj." + kind], cfg.n_head),
+                                                     by_head(src[s_ + "self_attn.k_proj." + kind], cfg.kv_heads),
+                                                     src[s_ + "self_attn.v_proj." + kind]])
+            out[d + "attn.proj." + kind] = src[s_ + "self_attn.o_proj." + kind]
+            out[d + "mlp.fc." + kind] = src[s_ + "mlp.gate_proj." + kind]
+            out[d + "mlp.up." + kind] = src[s_ + "mlp.up_proj." + kind]
+            out[d + "mlp.proj." + kind] = src[s_ + "mlp.down_proj." + kind]
+        out[d + "ln1.weight"] = src[s_ + "input_layernorm.weight"]
+        out[d + "ln2.weight"] = src[s_ + "post_attention_layernorm.weight"]
+    return {k: v.detach().float().cpu().contiguous().clone() for k, v in out.items()}
+
+
 def export(run, out):
     from transformers import LlamaConfig, LlamaForCausalLM, PreTrainedTokenizerFast
     run, out = Path(run), Path(out)

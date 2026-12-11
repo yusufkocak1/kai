@@ -124,6 +124,8 @@ Bunu da bil: model sadece veride gördüğü kalıpları bilir. "token nedir" so
 python -m pretrain.export_hf --run runs/tr25m-sft
 ```
 
+**Yamayı modele gömmek.** Adaptörler kartındaki **Göm ve kaydet**, yamayı asıl ağırlıklara ekleyip (W + B·A) `runs/<yeni-isim>/` altına tek bir model olarak kaydeder. Bu model Türkçe model stüdyosunda açılır, üstüne yeni bir yama da yapılabilir. **Asıl modelin üstüne yaz** seçilirse eski hali `ckpt.before-lora.pt` olarak saklanır; o modele bağlı eski yamalar artık doğru çalışmaz.
+
 Küçük modellerde son normalizasyon katmanı da yamaya eklenir. Bu katman donukken model cevabından tam emin olamaz. Mac'te stüdyo Apple GPU'yu (MPS) kullanır.
 
 Ekranda canlı olarak şunlar görünür:

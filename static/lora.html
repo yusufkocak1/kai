@@ -66,6 +66,13 @@
       <p class="hint">Kaydedilen şey bütün model değil, sadece <b>yama</b>: birkaç MB. Asıl model değişmeden kalır.</p>
       <div class="prompt-row"><input id="saveName" placeholder="isim, örn. kai-kimlik"><button id="saveBtn">Kaydet</button></div>
       <div id="adapterList" class="adapter-list"></div>
+      <div class="merge-box">
+        <div class="sub">Yamayı modele göm</div>
+        <p class="hint">Yama ile asıl model tek bir modelde birleşir (<code>runs/</code> altına). Türkçe model stüdyosunda açabilir, üstüne yeni yama yapabilirsin. Sadece kendi Türkçe modellerinde çalışır.</p>
+        <div class="prompt-row"><input id="mergeName" placeholder="yeni model adı, örn. tr25m-troya"><button id="mergeBtn">Göm ve kaydet</button></div>
+        <label class="check small"><input type="checkbox" id="mergeOverwrite"> asıl modelin üstüne yaz (eskisi <code>ckpt.before-lora.pt</code> olarak saklanır)</label>
+        <div id="mergeMsg" class="msg"></div>
+      </div>
     </section>
   </aside>
 
