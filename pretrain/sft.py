@@ -193,7 +193,7 @@ def main():
     log = open(out / "log.jsonl", "a", encoding="utf-8")
     order, cursor = [], 0
     model.train()
-    t0 = time.time()
+    t0, start_step = time.time(), step
     try:
         while step < total_steps:
             lr = lr_at(step, total_steps, peak_lr, warmup)
@@ -215,7 +215,10 @@ def main():
             step += 1
 
             if step % 10 == 0 or step == 1:
-                print(f"adım {step:>5}/{total_steps} · loss {loss_sum:.3f} · lr {lr:.2e} · {time.time() - t0:.0f} sn", flush=True)
+                elapsed = time.time() - t0
+                per_step = elapsed / max(1, step - start_step)
+                print(f"adım {step:>5}/{total_steps} · loss {loss_sum:.3f} · lr {lr:.2e} · {per_step:.1f} sn/adım · "
+                      f"kalan {(total_steps - step) * per_step / 3600:.1f} sa", flush=True)
                 log.write(json.dumps({"step": step, "total": total_steps, "loss": round(loss_sum, 4)}) + "\n")
                 log.flush()
             if step % a.eval_every == 0 or step == total_steps:
