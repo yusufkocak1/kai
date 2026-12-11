@@ -77,8 +77,9 @@ def encode(tok, q, a, block):
     return ids, labels
 
 
-def batches(examples, batch, pad, device):
-    x = torch.full((batch, max(len(e[0]) for e in examples) - 1), pad)
+def batches(examples, batch, pad, device, block):
+    width = max(len(e[0]) for e in examples) - 1
+    x = torch.full((batch, min(block, -(-width // 64) * 64)), pad)
     y = torch.full_like(x, -1)
     for i, (ids, labels) in enumerate(examples):
         n = len(ids) - 1
@@ -92,7 +93,7 @@ def evaluate(model, data, batch, pad, device, ctx):
     model.eval()
     losses = []
     for i in range(0, len(data), batch):
-        x, y = batches(data[i:i + batch], batch, pad, device)
+        x, y = batches(data[i:i + batch], batch, pad, device, model.cfg.block_size)
         with ctx:
             model(x, y)
         losses.append(float(model.last_ce))
@@ -202,7 +203,7 @@ def main():
             for _ in range(a.accum):
                 if cursor + a.batch > len(order):
                     order, cursor = random.sample(range(len(train)), len(train)), 0
-                x, y = batches([train[i] for i in order[cursor:cursor + a.batch]], a.batch, pad, device)
+                x, y = batches([train[i] for i in order[cursor:cursor + a.batch]], a.batch, pad, device, block)
                 cursor += a.batch
                 with ctx:
                     _, loss = model(x, y)
