@@ -213,6 +213,8 @@ def main():
             opt.step()
             opt.zero_grad(set_to_none=True)
             step += 1
+            if device == "mps" and step % 25 == 0:
+                torch.mps.empty_cache()
 
             if step % 10 == 0 or step == 1:
                 elapsed = time.time() - t0
@@ -226,6 +228,8 @@ def main():
                 print(f"── doğrulama loss {v:.3f} · perplexity {math.exp(v):,.1f}")
                 log.write(json.dumps({"step": step, "val": round(v, 4)}) + "\n")
                 show_demo(model, tok, device, ctx, f"{step}. adımda")
+                if device == "mps":
+                    torch.mps.empty_cache()
                 save()
 
     except KeyboardInterrupt:
