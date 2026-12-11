@@ -36,6 +36,7 @@ echo "Gerekli paketler kontrol ediliyor..."
 .venv/bin/python -m pip install -q --disable-pip-version-check -r requirements.txt || { read -r -p "Paketler kurulamadı. Enter"; exit 1; }
 .venv/bin/python -c "import torch; print('Apple GPU (MPS):', 'var' if torch.backends.mps.is_available() else 'yok, CPU kullanılacak')"
 
+caffeinate -i -w $$ &
 TOKENS="${TOKENS:-600M}"
 PRESET="${PRESET:-25m}"
 echo
