@@ -357,3 +357,4 @@ h3.mt { margin-top: 16px; margin-bottom: 8px; }
 .anchor-list .anchor button { padding: 0 6px; border: none; background: none; color: var(--muted); cursor: pointer; }
 .learn-result .anchor-report { margin-top: 8px; font-size: 12px; }
 .learn-result .anchor-report div { margin: 3px 0; }
+.sugg.local { border-color: rgba(52,211,153,.45); }

@@ -190,13 +190,13 @@ async function poll() {
 async function refreshStatus() {
   const st = await api("/api/lora/status");
   const d = st.device;
-  $("deviceInfo").textContent = d.device === "cuda" ? `GPU: ${d.name} · ${d.memory_gb} GB` : `${d.name} (GPU yok)`;
+  $("deviceInfo").textContent = d.device === "cuda" ? `GPU: ${d.name} · ${d.memory_gb} GB` : d.device === "mps" ? d.name : `${d.name} (GPU yok)`;
   if (!st.available) {
     $("loadMsg").className = "msg";
     $("loadMsg").textContent = "transformers ve peft kurulu değil. Terminalde: pip install -r requirements.txt";
     $("loadBtn").disabled = true;
   }
-  $("suggested").innerHTML = st.suggested.map((m) => `<button class="ghost small sugg" data-id="${m.id}"><b>${m.id}</b><span>${m.note}</span></button>`).join("");
+  $("suggested").innerHTML = st.suggested.map((m) => `<button class="ghost small sugg${m.local ? " local" : ""}" data-id="${m.id}"><b>${m.id}</b><span>${m.note}</span></button>`).join("");
   document.querySelectorAll(".sugg").forEach((b) => (b.onclick = () => {
     $("repoId").value = b.dataset.id;
     document.querySelectorAll(".sugg").forEach((x) => x.classList.toggle("on", x === b));

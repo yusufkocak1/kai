@@ -118,6 +118,14 @@ Bunu da bil: model sadece veride gördüğü kalıpları bilir. "token nedir" so
 4. **Önce / sonra** panelinde aynı soruyu orijinal modele ve yamalı modele sorup cevapları yan yana gör. Beğendiğin cevabı ✓ ile ya da kendi yazdığın cevapla öğret.
 5. Yamayı **kaydet**. Kaydedilen dosya modelin tamamı değil, sadece birkaç MB'lık yamadır (`lora/<isim>/`).
 
+**Kendi Türkçe modelin de burada.** `runs/` klasöründeki her model (ör. `runs/tr25m-sft`) listenin başında yeşil çerçeveyle görünür. Seçip yüklediğinde stüdyo onu bir kez Hugging Face'in Llama biçimine çevirir (`runs/<isim>/hf/`), sonra diğer modeller gibi LoRA yaması takar. Mimarimiz (RMSNorm + SwiGLU + RoPE + GQA) Llama ile aynı olduğu için çeviri birebirdir: iki modelin çıktıları aynıdır. Model yeniden eğitilirse çeviri kendiliğinden yenilenir. Elle çevirmek için:
+
+```
+python -m pretrain.export_hf --run runs/tr25m-sft
+```
+
+Küçük modellerde son normalizasyon katmanı da yamaya eklenir. Bu katman donukken model cevabından tam emin olamaz. Mac'te stüdyo Apple GPU'yu (MPS) kullanır.
+
 Ekranda canlı olarak şunlar görünür:
 - toplam parametreye karşı eğitilen parametre sayısı (genelde %1'in altı)
 - asıl matris **W** ile ince **B·A** yamasının boyut karşılaştırması
@@ -220,6 +228,7 @@ Açık model her eğitimden ve her öğretmeden sonra `checkpoints/<isim>.pt` do
 | `model.py` | GPT: embedding, causal self-attention, MLP; RMSNorm, SwiGLU, RoPE, GQA ve MoE seçenekleri |
 | `server.py` | Eğitim döngüsü, örnekleme, sohbetten öğrenme, API |
 | `hf_lora.py` | LoRA stüdyosu: Hugging Face modeli yükleme, LoRA ince ayarı, önce/sonra karşılaştırma |
+| `pretrain/export_hf.py` | Türkçe modeli Hugging Face Llama biçimine çevirir (LoRA stüdyosu ve başka araçlar için) |
 | `static/` | Arayüz ve canlı ağ görselleştirmesi |
 | `tools/make_dataset.py` | ~100 bin soru-cevaplık hazır veriyi kurallarla üretir (`data/kai_100k.txt`) |
 | `pretrained/` | Repoyla gelen hazır eğitilmiş model; ilk açılışta *Modeller* listesine eklenir |

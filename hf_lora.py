@@ -22,6 +22,7 @@ SUGGESTED = [
     {"id": "Qwen/Qwen2.5-0.5B-Instruct", "note": "494M · Türkçe bilir · CPU'da yavaş, GPU'da hızlı"},
     {"id": "Qwen/Qwen2.5-1.5B-Instruct", "note": "1,5 milyar · GPU önerilir"},
 ]
+RUNS_DIR = ROOT / "runs"
 TARGETS = {"attention": None, "all": "all-linear"}
 
 bp = Blueprint("lora", __name__)
@@ -31,6 +32,8 @@ def device_info():
     if torch.cuda.is_available():
         props = torch.cuda.get_device_properties(0)
         return {"device": "cuda", "name": props.name, "memory_gb": round(props.total_memory / 2**30, 1)}
+    if torch.backends.mps.is_available():
+        return {"device": "mps", "name": "Apple GPU (MPS)", "memory_gb": None}
     return {"device": "cpu", "name": f"CPU · {os.cpu_count()} çekirdek", "memory_gb": None}
 
 
@@ -63,7 +66,34 @@ def threads_for_ui():
 
 
 def device():
-    return "cuda" if torch.cuda.is_available() else "cpu"
+    if torch.cuda.is_available():
+        return "cuda"
+    return "mps" if torch.backends.mps.is_available() else "cpu"
+
+
+def local_runs():
+    items = []
+    for ck in sorted(RUNS_DIR.glob("*/ckpt.pt"), key=lambda p: p.stat().st_mtime, reverse=True):
+        cfg_file = ck.parent / "config.json"
+        cfg = json.loads(cfg_file.read_text()) if cfg_file.exists() else {}
+        cfg = cfg.get("model", cfg)
+        chat = (ck.parent / "tokenizer.json").exists()
+        size = f"{cfg['params'] / 1e6:.0f}M · " if cfg.get("params") else ""
+        note = "senin Türkçe modelin · " + size + ("sohbet (SFT) modeli" if chat else "sadece ön eğitimli, metin devam ettirir")
+        items.append({"id": f"runs/{ck.parent.name}", "note": note, "local": True})
+    return items
+
+
+def resolve_base(repo_id):
+    if not repo_id.startswith("runs/"):
+        return repo_id
+    from pretrain.export_hf import export, is_fresh
+    run = RUNS_DIR / repo_id.split("/", 1)[1]
+    out = run / "hf"
+    if not is_fresh(run, out):
+        S.message = f"{repo_id} Hugging Face (Llama) biçimine çevriliyor…"
+        export(run, out)
+    return str(out)
 
 
 def load_base(repo_id):
@@ -198,12 +228,15 @@ def load_job(repo_id, r, alpha, targets, adapter_path=None):
         from peft import LoraConfig, PeftModel, get_peft_model
         threads_for_work()
         S.message = f"{repo_id} indiriliyor ve yükleniyor… (ilk seferde birkaç dakika sürebilir)"
-        tok, base = load_base(repo_id)
+        tok, base = load_base(resolve_base(repo_id))
         S.tokenizer = tok
         if adapter_path:
             model = PeftModel.from_pretrained(base, adapter_path, is_trainable=True)
         else:
-            cfg = LoraConfig(r=r, lora_alpha=alpha, lora_dropout=0.0, target_modules=TARGETS[targets], task_type="CAUSAL_LM")
+            # small local models cannot sharpen their outputs while the final norm is frozen
+            extra = ["norm"] if repo_id.startswith("runs/") else None
+            cfg = LoraConfig(r=r, lora_alpha=alpha, lora_dropout=0.0, target_modules=TARGETS[targets],
+                             modules_to_save=extra, task_type="CAUSAL_LM")
             model = get_peft_model(base, cfg)
         model.eval()
         with S.lock:
@@ -257,7 +290,7 @@ def status():
             meta = d / "kai.json"
             if meta.exists():
                 adapters.append(json.loads(meta.read_text(encoding="utf-8")))
-    return jsonify(available=AVAILABLE, error=IMPORT_ERROR, suggested=SUGGESTED, device=device_info(), adapters=adapters)
+    return jsonify(available=AVAILABLE, error=IMPORT_ERROR, suggested=local_runs() + SUGGESTED, device=device_info(), adapters=adapters)
 
 
 @bp.post("/api/lora/load")
@@ -266,6 +299,8 @@ def load():
         return g
     body = request.json
     repo_id = body.get("repo_id", "").strip()
+    if repo_id.startswith("runs/") and not (RUNS_DIR / repo_id[5:] / "ckpt.pt").exists():
+        return jsonify(error="Bu eğitim klasöründe ckpt.pt yok."), 404
     if not re.fullmatch(r"[\w.\-]+/[\w.\-]+", repo_id):
         return jsonify(error="Model adı kullanici/model biçiminde olmalı."), 400
     r, alpha = int(body.get("r", 8)), int(body.get("alpha", 16))
@@ -347,7 +382,7 @@ def learn():
     try:
         before = answer_prob(q, a)
         if S.optimizer is None:
-            make_optimizer(5e-4)
+            make_optimizer(2e-3 if (S.repo_id or "").startswith("runs/") else 5e-4)
         rng = random.Random()
         for _ in range(int(body.get("steps", 12))):
             replay = rng.sample(S.pairs, min(3, len(S.pairs))) if S.pairs else []
