@@ -345,3 +345,15 @@ h3.mt { margin-top: 16px; margin-bottom: 8px; }
 .badge { font-size: 10.5px; color: var(--accent); border: 1px solid rgba(34,211,238,.4); border-radius: 99px; padding: 1px 7px; margin-left: 6px; }
 .mt { margin-top: 10px; }
 .badge.live { color: var(--good); border-color: rgba(52, 211, 153, .45); animation: pulse 1.6s infinite; }
+
+.prefer { margin-top: 10px; }
+.prefer summary { cursor: pointer; font-size: 13px; color: var(--accent); }
+.prefer-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.prefer-row input:not([type=range]) { flex: 1; }
+.prefer-row input[type=range] { flex: 1; }
+.anchors { margin-top: 12px; }
+.anchor-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.anchor-list .anchor { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 99px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); font-size: 12px; }
+.anchor-list .anchor button { padding: 0 6px; border: none; background: none; color: var(--muted); cursor: pointer; }
+.learn-result .anchor-report { margin-top: 8px; font-size: 12px; }
+.learn-result .anchor-report div { margin: 3px 0; }

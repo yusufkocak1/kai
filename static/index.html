@@ -197,6 +197,22 @@
           <input id="teachInput" placeholder="doğru cevap…" autocomplete="off">
           <button class="ghost" id="teachBtn">Bunu öğret</button>
         </div>
+        <details class="prefer" id="preferBox">
+          <summary>İki cevap da olabilir mi? Oranla öğret</summary>
+          <div class="muted small">Aynı soruya iki cevap ver ve hangisini ne sıklıkla söylesin seç. Eğitim, model bu orana ulaşınca durur.</div>
+          <div class="prefer-row"><b>A</b><input id="preferA" placeholder="birinci cevap…" autocomplete="off"></div>
+          <div class="prefer-row"><b>B</b><input id="preferB" placeholder="ikinci cevap…" autocomplete="off"></div>
+          <div class="prefer-row">
+            <span class="mono small" id="preferLabelA">A %50</span>
+            <input type="range" id="preferWeight" min="5" max="95" step="5" value="50">
+            <span class="mono small" id="preferLabelB">B %50</span>
+            <button class="ghost" id="preferBtn">Bu oranda öğret</button>
+          </div>
+        </details>
+      </div>
+      <div id="anchorBox" class="anchors" hidden>
+        <div class="sub">Korunan sorular <span class="muted small">(yeni bir şey öğretirken bunların cevabı değişmesin diye model kendi eski cevabına bağlı tutulur; sorduğun her soru buraya eklenir)</span></div>
+        <div id="anchorList" class="anchor-list"></div>
       </div>
       <div id="learnResult" class="learn-result" hidden></div>
     </section>

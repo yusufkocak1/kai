@@ -41,6 +41,8 @@ Tarayıcıda aç: http://127.0.0.1:5000
 3. **Model**: bağlam uzunluğu, katman, head ve embedding boyutunu seç.
 4. **Eğit**: loss eğrisi düşerken ağ canlı güncellenir.
 5. **Konuş ve öğret**: bir şey yaz, model 3 cevap üretsin. Doğru olanı seç ya da doğrusunu yaz: model o örnekle gerçekten fine-tune edilir ve cevabın olasılığının nasıl değiştiğini görürsün.
+   - **Korunan sorular**: sorduğun her soru (son 30) listeye girer. Yeni bir şey öğretirken model bu soruların eski cevap dağılımından uzaklaşırsa ceza alır (KL bağı). Böylece "en iyi içecek kahvedir" öğretilince "en iyi yiyecek" sorusunun cevabı kahveye kaymaz. Önceden öğrettiğin cevaplar da her öğretimde tekrar edilir. Sonuç kutusu hangi cevabın aynı kaldığını gösterir.
+   - **Oranla öğret**: aynı soruya iki doğru cevap olabiliyorsa A ve B cevabını yaz, çubukla oranı seç (ör. %60 / %40). Her cevap kendi ağırlığıyla öğretilir ve model bu orana ulaşınca eğitim durur. Sıcaklık 0'dan büyükken birkaç kez üretirsen cevaplar o oranda karışık gelir.
 
 ## Mimari: klasikten moderne
 

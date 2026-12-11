@@ -357,6 +357,7 @@ async function poll() {
   }
   if (wasTraining && st.status === "ready") refreshPredict();
   if (st.last_learn) showLearn(st.last_learn);
+  renderAnchors(st.anchors);
 
   pollTimer = setTimeout(poll, st.status === "training" ? 250 : 2500);
 }
@@ -533,11 +534,16 @@ async function generate() {
   $("genBtn").disabled = true;
   try {
     const r = await api("/api/generate", { prompt, chat: S.chat, n: 3, temperature: Number($("temp").value) });
+    const fresh = prompt !== S.candidatePrompt;
     S.candidates = r.candidates;
     S.candidatePrompt = prompt;
     renderCandidates();
     $("teachBox").hidden = false;
     $("teachInput").value = "";
+    if (fresh) {
+      $("preferA").value = r.candidates[0]?.text.trim() || "";
+      $("preferB").value = r.candidates[1]?.text.trim() || "";
+    }
     $("learnResult").hidden = true;
     if (r.candidates.length && S.liveNet) playCandidate(0);
   } catch (e) {
@@ -558,7 +564,7 @@ function renderCandidates() {
       <div class="conf"><div style="width:${c.confidence * 100}%"></div></div>
       <div class="plain"></div>
       <details class="tok-details"${localStorage.getItem("kai.showTokens") === "1" ? " open" : ""}><summary>token'lar (${c.tokens.length})</summary><div class="text chips"></div></details>
-      <div class="actions"><button class="ghost play">▶ ağda izle</button><button class="ghost good">✓ doğru bu</button></div>`;
+      <div class="actions"><button class="ghost play">▶ ağda izle</button><button class="ghost good">✓ doğru bu</button><button class="ghost pick" data-slot="A" title="Oranla öğret: A cevabı yap">A</button><button class="ghost pick" data-slot="B" title="Oranla öğret: B cevabı yap">B</button></div>`;
     el.querySelector(".plain").textContent = c.text.trim() || "(boş cevap)";
     el.querySelector(".tok-details").addEventListener("toggle", (e) => localStorage.setItem("kai.showTokens", e.target.open ? "1" : "0"));
     const text = el.querySelector(".text");
@@ -566,6 +572,10 @@ function renderCandidates() {
     if (!c.tokens.length) text.innerHTML = `<span class="muted">(boş cevap)</span>`;
     el.querySelector(".play").onclick = () => playCandidate(i);
     el.querySelector(".good").onclick = () => learn(S.candidatePrompt, c.text);
+    el.querySelectorAll(".pick").forEach((b) => (b.onclick = () => {
+      $("prefer" + b.dataset.slot).value = c.text.trim();
+      $("preferBox").open = true;
+    }));
     box.appendChild(el);
   });
 }
@@ -610,6 +620,59 @@ async function learn(prompt, answer) {
   }
 }
 
+async function prefer() {
+  const prompt = $("promptInput").value.trim() || S.candidatePrompt;
+  const answers = [$("preferA").value.trim(), $("preferB").value.trim()];
+  if (!prompt || !answers[0] || !answers[1]) return;
+  S.playToken++;
+  S.playing = false;
+  const weight = Number($("preferWeight").value) / 100;
+  try {
+    const r = await api("/api/prefer", { prompt, answers, weight, chat: S.chat });
+    S.lastLearnShown = null;
+    showLearn({ kind: "prefer", prompt, answers, target: weight, share_before: r.share_before, anchors: [], done: false });
+    poll();
+  } catch (e) {
+    const box = $("learnResult");
+    box.hidden = false;
+    box.style.borderColor = "rgba(251,113,133,.4)";
+    box.textContent = e.message;
+  }
+}
+
+function updatePreferLabels() {
+  const w = Number($("preferWeight").value);
+  $("preferLabelA").textContent = `A %${w}`;
+  $("preferLabelB").textContent = `B %${100 - w}`;
+}
+
+function renderAnchors(list) {
+  const key = JSON.stringify(list || []);
+  if (key === S.anchorsShown) return;
+  S.anchorsShown = key;
+  const box = $("anchorList");
+  box.innerHTML = "";
+  $("anchorBox").hidden = !(list && list.length);
+  (list || []).forEach((a) => {
+    const el = document.createElement("span");
+    el.className = "anchor";
+    el.innerHTML = `<span></span><button title="Korumayı kaldır">✕</button>`;
+    el.firstChild.textContent = a.prompt;
+    el.querySelector("button").onclick = async () => renderAnchors((await api("/api/anchors/remove", { prompt: a.prompt })).anchors);
+    box.appendChild(el);
+  });
+}
+
+function anchorReport(l) {
+  const list = l.anchors || [];
+  if (!l.done || !list.length) return l.rehearsed ? `<div class="muted small">Daha önce öğrettiğin ${l.rehearsed} cevap da tekrar edildi.</div>` : "";
+  const changed = list.filter((a) => a.after !== a.before).length;
+  const rows = list.map((a) => a.after === a.before
+    ? `<div>✓ <b>${escapeHtml(a.prompt)}</b> <span class="muted">→ ${escapeHtml(a.after)}</span></div>`
+    : `<div>⚠ <b>${escapeHtml(a.prompt)}</b> <span class="muted">${escapeHtml(a.before)}</span> → <span style="color:var(--bad)">${escapeHtml(a.after)}</span></div>`).join("");
+  return `<details class="anchor-report"${changed ? " open" : ""}><summary>Korunan ${list.length} soru: ${changed ? `${changed} tanesinin cevabı değişti` : "hepsi aynı kaldı ✓"}${l.rehearsed ? ` · ${l.rehearsed} eski öğretim tekrar edildi` : ""}</summary>${rows}</details>`;
+}
+
 function showLearn(l) {
   const key = JSON.stringify(l);
   if (key === S.lastLearnShown) return;
@@ -621,13 +684,29 @@ function showLearn(l) {
     <div class="pbar"><span style="width:70px">${label}</span>
       <div class="track"><div style="width:${p * 100}%;background:${color}"></div></div>
       <span>%${(p * 100).toFixed(1)}</span></div>`;
+  if (l.kind === "prefer") {
+    const share = (label, p, color) => `
+      <div class="pbar"><span style="width:70px">${label}</span>
+        <div class="track" style="background:var(--bad)"><div style="width:${p * 100}%;background:var(--good)"></div></div>
+        <span>A %${(p * 100).toFixed(0)} · B %${(100 - p * 100).toFixed(0)}</span></div>`;
+    box.innerHTML = `
+      <div><b>“${escapeHtml(l.prompt)}”</b> ${l.done ? "tercih öğrenildi ✓" : "tercih öğreniliyor…"}</div>
+      <div class="small" style="margin-top:4px"><span style="color:var(--good)">A</span> ${escapeHtml(l.answers[0])}<br><span style="color:var(--bad)">B</span> ${escapeHtml(l.answers[1])}</div>
+      <div class="muted small" style="margin-top:4px">İki cevaptan hangisini seçme olasılığı (hedef A %${(l.target * 100).toFixed(0)}):</div>
+      ${share("önce", l.share_before)}
+      ${l.done ? share("sonra", l.share_after) : ""}
+      ${l.done ? `<div class="small">${l.steps_used} adımda durdu. En olası cevap şimdi: <span class="mono" style="color:var(--accent)">${escapeHtml(l.new_answer)}</span><br><span class="muted">Sıcaklığı 0'dan büyük tutup birkaç kez üret: cevaplar bu oranda karışık gelir.</span></div>` : ""}
+      ${anchorReport(l)}`;
+    return;
+  }
   box.innerHTML = `
     <div><b>“${escapeHtml(l.prompt)}”</b> → <b>“${escapeHtml(l.answer)}”</b> ${l.done ? "öğrenildi ✓" : "öğreniliyor… (ağırlıklar gerçekten güncelleniyor)"}</div>
     <div class="muted small" style="margin-top:4px">Bu cevabın token başına ortalama olasılığı:</div>
     ${bar("önce", l.before, "var(--bad)")}
     ${l.done ? bar("sonra", l.after, "var(--good)") : ""}
     ${l.tokens > l.block ? `<div class="tour-warn small" style="margin-top:8px">Bu soru-cevap <b>${l.tokens} token</b>, modelin bağlamı ise <b>${l.block} token</b>. Model aynı anda en fazla ${l.block} token görebildiği için cevabın sonlarına gelince soruyu artık göremez; bu yüzden uzun cevabı tam öğrenemeyebilir. Daha kısa bir cevap dene ya da bağlamı büyütüp sıfırdan eğit.</div>` : ""}
-    ${l.done ? `<div class="small">Şimdi en olası cevap: <span class="mono" style="color:var(--accent)">${escapeHtml(l.new_answer)}</span></div>` : ""}`;
+    ${l.done ? `<div class="small">Şimdi en olası cevap: <span class="mono" style="color:var(--accent)">${escapeHtml(l.new_answer)}</span></div>` : ""}
+    ${anchorReport(l)}`;
 }
 
 function escapeHtml(s) {
@@ -786,6 +865,8 @@ function setLiveNet(on) {
 $("liveNet").addEventListener("change", (e) => setLiveNet(e.target.checked));
 setLiveNet(localStorage.getItem("kai.liveNet") === "1");
 $("promptInput").addEventListener("keydown", (e) => { if (e.key === "Enter") generate(); });
+$("preferBtn").onclick = prefer;
+$("preferWeight").oninput = updatePreferLabels;
 $("teachBtn").onclick = () => learn(S.candidatePrompt || $("promptInput").value.trim(), $("teachInput").value.trim());
 $("teachInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("teachBtn").click(); });
 

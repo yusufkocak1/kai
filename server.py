@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 
 import torch
+import torch.nn.functional as F
 from flask import Flask, jsonify, request, send_file, send_from_directory
 
 import hf_lora
@@ -50,6 +51,7 @@ class Engine:
         self.probe = ""
         self.stop = False
         self.last_learn = None
+        self.anchors = []
         self.name = "kai"
 
 
@@ -268,6 +270,7 @@ def save_checkpoint():
             "losses": E.losses[-20000:],
             "runs": E.runs,
             "phases": E.phases,
+            "anchors": E.anchors,
         }, model_path(E.name))
     model_path(E.name).with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
     LAST_FILE.write_text(E.name, encoding="utf-8")
@@ -285,6 +288,7 @@ def load_checkpoint(path, name):
         E.tokenizer, E.model, E.optimizer = tokenizer, model, optimizer
         E.data, E.train_cfg, E.learned = ck["data"], ck.get("train_cfg", {}), ck.get("learned", [])
         E.losses, E.runs, E.phases = ck.get("losses", []), ck.get("runs", []), ck.get("phases", [])
+        E.anchors = ck.get("anchors", [])
         E.name = safe_name(name)
         E.last_learn, E.step, E.steps = None, 0, 0
     E.stream = build_stream(E.tokenizer, E.data, E.learned, E.model.cfg.block_size)
@@ -326,7 +330,7 @@ def probe_of(data):
     return paras[0][:24] if paras else ""
 
 
-def run_job(steps, lr, batch_size, delay_ms, focus=None):
+def run_job(steps, lr, batch_size, delay_ms, focus=None, until=None):
     gen = torch.Generator().manual_seed(int(time.time()))
     block = E.model.cfg.block_size
     for g in E.optimizer.param_groups:
@@ -342,8 +346,7 @@ def run_job(steps, lr, batch_size, delay_ms, focus=None):
                 _, loss = E.model(xb, yb)
                 ce = float(E.model.last_ce)
                 if focus is not None:
-                    _, focus_loss = E.model(focus[0], focus[1])
-                    loss = loss + focus_loss
+                    loss = loss + focus(E.model)
                 E.optimizer.zero_grad(set_to_none=True)
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(E.model.parameters(), 1.0)
@@ -351,16 +354,15 @@ def run_job(steps, lr, batch_size, delay_ms, focus=None):
                 E.model.eval()
             E.losses.append(ce)
             E.step = step
+            if until is not None and step % 3 == 0 and until():
+                break
             if step == 1 or step % every == 0:
                 E.sample = greedy(prompt_ids(E.probe))
             if delay_ms:
                 time.sleep(delay_ms / 1000)
         E.sample = greedy(prompt_ids(E.probe))
         if E.job == "learn" and E.last_learn:
-            r = E.last_learn
-            r["after"] = answer_probability(r["prompt"], r["answer"], r["chat"])
-            r["new_answer"] = greedy(prompt_ids(r["prompt"], r["chat"]))
-            r["done"] = True
+            finish_learn(E.last_learn)
         save_checkpoint()
     except Exception as e:
         E.sample = f"HATA: {e}"
@@ -369,10 +371,10 @@ def run_job(steps, lr, batch_size, delay_ms, focus=None):
         E.status = "ready"
 
 
-def start_job(kind, steps, lr, batch_size, delay_ms, focus=None, label=None):
+def start_job(kind, steps, lr, batch_size, delay_ms, focus=None, label=None, until=None):
     E.phases = (E.phases + [[len(E.losses), label or kind]])[-30:]
     E.status, E.job, E.step, E.steps, E.stop = "training", kind, 0, steps, False
-    threading.Thread(target=run_job, args=(steps, lr, batch_size, delay_ms, focus), daemon=True).start()
+    threading.Thread(target=run_job, args=(steps, lr, batch_size, delay_ms, focus, until), daemon=True).start()
 
 
 def serialize_trace(ids, chosen=None):
@@ -553,6 +555,7 @@ def api_state():
         active_params=None if m is None else m.active_params(),
         learned=len(E.learned),
         last_learn=E.last_learn,
+        anchors=E.anchors,
     )
 
 
@@ -578,6 +581,7 @@ def api_generate():
     max_tokens = int(body.get("max_tokens", 160))
     gen = torch.Generator().manual_seed(int(time.time() * 1000) % 2**31)
     base = prompt_ids(prompt, chat_of(body))
+    remember_anchor(prompt, chat_of(body))
     candidates, seen = [], set()
     for attempt in range(n * 5):
         t = 0.0 if attempt == 0 else temperature + 0.2 * (attempt // 2)
@@ -612,6 +616,143 @@ def api_replay():
     return jsonify(steps=steps)
 
 
+MAX_ANCHORS = 30
+ANCHOR_WEIGHT = 2.0
+
+
+def remember_anchor(prompt, chat):
+    prompt = prompt.strip()
+    if not prompt:
+        return
+    E.anchors = [a for a in E.anchors if not (a["prompt"] == prompt and a["chat"] == chat)]
+    E.anchors = ([{"prompt": prompt, "chat": chat}] + E.anchors)[:MAX_ANCHORS]
+
+
+def windows_of(seq, block):
+    if len(seq) <= block + 1:
+        return [seq]
+    starts = list(range(0, len(seq) - block, max(1, block // 2))) + [len(seq) - block - 1]
+    return [seq[s:s + block + 1] for s in sorted(set(starts))]
+
+
+def weighted_examples(items):
+    """items: (prompt, answer, mode, weight). Loss is weight × sequence NLL, so answers of one
+    question settle at probabilities proportional to their weights."""
+    block = E.model.cfg.block_size
+    rows, weights, lengths = [], [], []
+    for prompt, answer, mode, weight in items:
+        wins = windows_of(encode_example(E.tokenizer, mode, prompt, answer), block)
+        lengths.append(sum(len(w) - 1 for w in wins))
+        for w in wins:
+            rows.append(w)
+            weights.append(weight)
+    scale = sum(lengths) / len(lengths)
+    weights = [w / scale for w in weights]
+    width = max(len(r) for r in rows) - 1
+    xs = torch.full((len(rows), width), E.tokenizer.end_id)
+    ys = torch.full((len(rows), width), -1)
+    for i, r in enumerate(rows):
+        xs[i, :len(r) - 1] = torch.tensor(r[:-1])
+        ys[i, :len(r) - 1] = torch.tensor(r[1:])
+    return xs, ys, torch.tensor(weights)
+
+
+def greedy_ids(ids, max_tokens=48):
+    ids, out = list(ids), []
+    for _ in range(max_tokens):
+        nxt = int(E.model.next_token_probs(ids).argmax())
+        if nxt == E.tokenizer.end_id:
+            break
+        out.append(nxt)
+        ids.append(nxt)
+    return out
+
+
+@torch.no_grad()
+def anchor_targets(exclude):
+    """Snapshot the current answer distribution of every protected question."""
+    block = E.model.cfg.block_size
+    rows, report = [], []
+    for a in E.anchors:
+        if (a["prompt"], a["chat"]) in exclude:
+            continue
+        ids = prompt_ids(a["prompt"], a["chat"])
+        if len(ids) >= block - 2:
+            continue
+        answer = greedy_ids(ids)[:block - len(ids) - 1]
+        seq = ids + answer + [E.tokenizer.end_id]
+        rows.append((seq, len(ids)))
+        report.append({"prompt": a["prompt"], "chat": a["chat"], "before": E.tokenizer.decode(answer)})
+    if not rows:
+        return None, report
+    width = max(len(r) for r, _ in rows) - 1
+    xs = torch.full((len(rows), width), E.tokenizer.end_id)
+    mask = torch.zeros(len(rows), width)
+    for i, (seq, start) in enumerate(rows):
+        xs[i, :len(seq) - 1] = torch.tensor(seq[:-1])
+        mask[i, start - 1:len(seq) - 1] = 1
+    logits, _ = E.model(xs)
+    return (xs, mask, F.log_softmax(logits, -1)), report
+
+
+def make_focus(items, anchors):
+    xs, ys, weights = weighted_examples(items)
+
+    def focus(model):
+        logits, _ = model(xs)
+        ce = F.cross_entropy(logits.reshape(-1, logits.size(-1)), ys.reshape(-1), ignore_index=-1, reduction="none")
+        loss = (ce.view(ys.shape) * weights[:, None]).sum()
+        if anchors is not None:
+            axs, mask, old = anchors
+            new = F.log_softmax(model(axs)[0], -1)
+            kl = (old.exp() * (old - new)).sum(-1)
+            loss = loss + ANCHOR_WEIGHT * (kl * mask).sum() / mask.sum()
+        return loss
+
+    return focus
+
+
+@torch.no_grad()
+def sequence_logprob(prompt, answer, chat):
+    seq = encode_example(E.tokenizer, chat, prompt, answer)[-(E.model.cfg.block_size + 1):]
+    start = len(seq) - len(E.tokenizer.encode(answer)) - 1
+    logits, _ = E.model(torch.tensor([seq[:-1]]))
+    logp = F.log_softmax(logits[0], -1)
+    return float(sum(logp[i - 1, seq[i]] for i in range(max(1, start), len(seq))))
+
+
+def share_of(prompt, a, b, chat):
+    la, lb = sequence_logprob(prompt, a, chat), sequence_logprob(prompt, b, chat)
+    return round(float(torch.sigmoid(torch.tensor(la - lb))), 4)
+
+
+def finish_learn(r):
+    with E.lock:
+        if r["kind"] == "prefer":
+            r["share_after"] = share_of(r["prompt"], r["answers"][0], r["answers"][1], r["chat"])
+        for a in r["anchors"]:
+            a["after"] = E.tokenizer.decode(greedy_ids(prompt_ids(a["prompt"], a["chat"])))
+    if r["kind"] == "learn":
+        r["after"] = answer_probability(r["prompt"], r["answer"], r["chat"])
+    r["new_answer"] = greedy(prompt_ids(r["prompt"], r["chat"]))
+    r["steps_used"] = E.step
+    r["done"] = True
+
+
+def rehearsal_items(exclude):
+    return [(l["prompt"], l["answer"], l["mode"], l.get("weight", 1.0))
+            for l in E.learned if (l["prompt"], l["mode"]) not in exclude]
+
+
+def check_learnable(prompt, answers):
+    if not prompt or not all(answers):
+        return "Soru ve cevap boş olamaz."
+    unknown = unknown_chars(prompt + "".join(answers))
+    if unknown:
+        return f"Sözlükte olmayan karakterler var: {' '.join(unknown)}. Bunları içeren bir metinle 'Eğitime devam' dersen sözlüğe eklenirler."
+    return None
+
+
 @app.post("/api/learn")
 def api_learn():
     if err := need_model():
@@ -620,34 +761,70 @@ def api_learn():
         return jsonify(error="Model şu an eğitiliyor, biraz bekle."), 409
     body = request.json
     prompt, answer = body.get("prompt", "").strip(), body.get("answer", "").strip()
-    if not prompt or not answer:
-        return jsonify(error="Soru ve cevap boş olamaz."), 400
-    unknown = unknown_chars(prompt + answer)
-    if unknown:
-        return jsonify(error=f"Sözlükte olmayan karakterler var: {' '.join(unknown)}. Bunları içeren bir metinle 'Eğitime devam' dersen sözlüğe eklenirler."), 400
+    if error := check_learnable(prompt, [answer]):
+        return jsonify(error=error), 400
     steps = int(body.get("steps", 60))
     mode = chat_of(body)
+    key = {(prompt, mode)}
+    with E.lock:
+        anchors, report = anchor_targets(key) if body.get("protect", True) else (None, [])
+    items = [(prompt, answer, mode, 1.0)] + rehearsal_items(key)
+    E.learned = [l for l in E.learned if (l["prompt"], l["mode"]) not in key]
     E.learned.append({"prompt": prompt, "answer": answer, "mode": mode})
     E.stream = build_stream(E.tokenizer, E.data, E.learned, E.model.cfg.block_size)
     block = E.model.cfg.block_size
     seq = encode_example(E.tokenizer, mode, prompt, answer)
-    if len(seq) <= block + 1:
-        windows = [seq]
-    else:
-        starts = list(range(0, len(seq) - block, max(1, block // 2))) + [len(seq) - block - 1]
-        windows = [seq[s:s + block + 1] for s in sorted(set(starts))]
-    width = max(len(w) for w in windows)
-    xs = torch.full((len(windows), width - 1), E.tokenizer.end_id)
-    ys = torch.full((len(windows), width - 1), -1)
-    for i, w in enumerate(windows):
-        xs[i, :len(w) - 1] = torch.tensor(w[:-1])
-        ys[i, :len(w) - 1] = torch.tensor(w[1:])
-    focus = (xs, ys)
-    E.last_learn = {"prompt": prompt, "answer": answer, "chat": mode, "tokens": len(seq) - 1, "block": block,
-                    "before": answer_probability(prompt, answer, mode), "done": False}
+    E.last_learn = {"kind": "learn", "prompt": prompt, "answer": answer, "chat": mode, "tokens": len(seq) - 1,
+                    "block": block, "before": answer_probability(prompt, answer, mode), "anchors": report,
+                    "rehearsed": len(items) - 1, "done": False}
     batch = int(E.train_cfg.get("batch_size") or 32)
-    start_job("learn", steps, float(body.get("lr", 2e-3)), batch, float(body.get("delay_ms", 15)), focus, label="sohbet")
+    start_job("learn", steps, float(body.get("lr", 2e-3)), batch, float(body.get("delay_ms", 15)),
+              make_focus(items, anchors), label="sohbet")
     return jsonify(ok=True, before=E.last_learn["before"])
+
+
+@app.post("/api/prefer")
+def api_prefer():
+    if err := need_model():
+        return err
+    if E.status == "training":
+        return jsonify(error="Model şu an eğitiliyor, biraz bekle."), 409
+    body = request.json
+    prompt = body.get("prompt", "").strip()
+    answers = [str(a).strip() for a in body.get("answers", [])][:2]
+    if len(answers) != 2 or answers[0] == answers[1]:
+        return jsonify(error="Karşılaştırmak için iki farklı cevap gerekiyor."), 400
+    if error := check_learnable(prompt, answers):
+        return jsonify(error=error), 400
+    target = min(0.95, max(0.05, float(body.get("weight", 0.5))))
+    mode = chat_of(body)
+    key = {(prompt, mode)}
+    with E.lock:
+        anchors, report = anchor_targets(key) if body.get("protect", True) else (None, [])
+        before = share_of(prompt, answers[0], answers[1], mode)
+    items = [(prompt, answers[0], mode, target), (prompt, answers[1], mode, 1 - target)] + rehearsal_items(key)
+    E.learned = [l for l in E.learned if (l["prompt"], l["mode"]) not in key]
+    E.learned += [{"prompt": prompt, "answer": answers[0], "mode": mode, "weight": target},
+                  {"prompt": prompt, "answer": answers[1], "mode": mode, "weight": 1 - target}]
+    E.stream = build_stream(E.tokenizer, E.data, E.learned, E.model.cfg.block_size)
+    E.last_learn = {"kind": "prefer", "prompt": prompt, "answers": answers, "chat": mode, "target": target,
+                    "share_before": before, "anchors": report, "rehearsed": len(items) - 2, "done": False}
+
+    def until():
+        with E.lock:
+            return abs(share_of(prompt, answers[0], answers[1], mode) - target) < 0.03
+
+    batch = int(E.train_cfg.get("batch_size") or 32)
+    start_job("learn", int(body.get("steps", 150)), float(body.get("lr", 1e-3)), batch,
+              float(body.get("delay_ms", 15)), make_focus(items, anchors), label="tercih", until=until)
+    return jsonify(ok=True, share_before=before)
+
+
+@app.post("/api/anchors/remove")
+def api_anchors_remove():
+    prompt = request.json.get("prompt")
+    E.anchors = [a for a in E.anchors if prompt is not None and a["prompt"] != prompt]
+    return jsonify(anchors=E.anchors)
 
 
 def busy():
@@ -704,7 +881,7 @@ def api_models_new():
         return jsonify(error="Bu isimde bir model zaten var."), 400
     with E.lock:
         E.model = E.tokenizer = E.optimizer = None
-        E.losses, E.runs, E.phases, E.learned = [], [], [], []
+        E.losses, E.runs, E.phases, E.learned, E.anchors = [], [], [], [], []
         E.name, E.status, E.sample, E.probe, E.last_learn = name, "idle", "", "", None
     return jsonify(ok=True, name=name)
 
