@@ -117,8 +117,43 @@
       </div>
       <div id="learnResult" class="msg info"></div>
     </section>
+
+    <section class="card" id="teacherCard">
+      <div class="card-head"><h2>🎓 Öğretmen</h2><span class="muted small" id="teacherInfo">büyük bir model kai için veri hazırlar ve kai'yi sınar</span></div>
+      <p class="hint">Akış: <b>bağlan → konu ver, soru-cevap üret → kai'yi sına → soldaki “İnce ayar” ile öğret → tekrar sına</b>. Üretilen soruların bir kısmı eğitime girmez; böylece kai'nin <i>ezberleyip ezberlemediğini</i> ya da <i>konuyu öğrenip öğrenmediğini</i> ayrı ayrı görürsün.</p>
+      <div class="prompt-row">
+        <input id="teacherKey" type="password" placeholder="EVREN LLM API anahtarı (evren_llm_…)" autocomplete="off">
+        <button id="teacherConnect">Bağlan</button>
+      </div>
+      <details class="small muted"><summary>gelişmiş</summary>
+        <input id="teacherUrl" placeholder="API adresi" value="https://evren-llmapi.ssyz.org.tr/v1">
+        <p class="hint">OpenAI uyumlu başka bir adres de olur. Anahtar sadece kai çalışırken bellekte tutulur, diske yazılmaz. Her seferinde girmemek için kai'yi terminalde <code>EVREN_LLM_KEY=evren_llm_… .venv/bin/python server.py</code> ile başlatabilirsin.</p>
+      </details>
+      <div id="teacherTerms" class="teacher-terms" hidden>
+        <div class="msg">Bu API ilk kullanımdan önce kullanım şartlarının kabul edilmesini istiyor.</div>
+        <details><summary>Şartları oku</summary><pre id="teacherTermsText" class="terms-text">yükleniyor…</pre></details>
+        <button id="teacherAccept">Okudum, kabul ediyorum</button>
+      </div>
+      <div id="teacherBody" hidden>
+        <div class="arch-row"><span>Öğretmen model</span><select id="teacherModel"></select></div>
+        <h3 class="mt">1. Soru-cevap üret</h3>
+        <input id="teacherTopic" placeholder="konu, örn. Türkiye'nin coğrafi bölgeleri ve illeri">
+        <textarea id="teacherSource" rows="3" placeholder="kaynak metin (isteğe bağlı): öğretmen sadece buna dayanır, uydurmaz"></textarea>
+        <div class="slider-row"><label>Kaç soru-cevap <b id="teacherCountVal"></b></label><input type="range" id="teacherCount" min="20" max="400" step="10" value="150"></div>
+        <div class="slider-row"><label>Sınav için ayrılan <b id="teacherHoldoutVal"></b></label><input type="range" id="teacherHoldout" min="0" max="40" step="5" value="20"></div>
+        <div class="row"><button class="primary" id="teacherGenerate">Üret</button><span class="muted small" id="teacherGenInfo"></span></div>
+        <h3 class="mt">2. kai'yi sına</h3>
+        <p class="hint">kai her soruya cevap verir (sıcaklık 0), öğretmen doğru cevapla karşılaştırıp puanlar. Eğitimden önce ve sonra bir kez çalıştır.</p>
+        <div class="row"><button id="teacherExam">kai'yi sına</button><span class="muted small" id="teacherExamInfo"></span></div>
+        <div class="progress"><div id="teacherBar"></div></div>
+        <div id="teacherMsg" class="msg info"></div>
+        <div id="teacherScores" class="teacher-scores"></div>
+        <details id="teacherDetails" hidden><summary>Soru soru sonuçlar</summary><div id="teacherResults" class="teacher-results"></div></details>
+      </div>
+    </section>
   </section>
 </main>
 <script src="lora.js"></script>
+<script src="teacher.js"></script>
 </body>
 </html>

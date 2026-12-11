@@ -124,6 +124,14 @@ Bunu da bil: model sadece veride gördüğü kalıpları bilir. "token nedir" so
 python -m pretrain.export_hf --run runs/tr25m-sft
 ```
 
+**🎓 Öğretmen paneli.** LoRA stüdyosunun altındaki panel, OpenAI uyumlu bir API'deki büyük bir modeli (varsayılan: EVREN LLM API) öğretmen olarak kullanır:
+
+1. **Bağlan:** API anahtarını gir. Anahtar sadece bellekte tutulur. Her seferinde girmemek için kai'yi `EVREN_LLM_KEY=evren_llm_… .venv/bin/python server.py` ile başlat. İlk kullanımda API'nin şartlarını okuyup kabul edersin.
+2. **Üret:** Konu (ve istersen kaynak metin) ver. Öğretmen soru-cevaplar üretir ve veri kutusuna koyar. Bir kısmı (varsayılan %20) eğitime hiç girmeyen sınav seti olarak ayrılır.
+3. **Sına → ince ayar → tekrar sına:** kai her soruya cevap verir, öğretmen doğru cevapla karşılaştırıp puanlar. Gördüğü ve hiç görmediği sorulardaki puanlar ayrı gösterilir. Biri yükselip diğeri yerinde sayıyorsa model ezberliyordur, ikisi birlikte yükseliyorsa konuyu öğreniyordur.
+
+Panel kullanılan token'ı ve tahmini krediyi gösterir. Düşünme modu kapalı çağrıldığı için 150 soru-cevap kabaca 0,2 CR tutar (hafta içi 09–18 arası 2 katı).
+
 **Yamayı modele gömmek.** Adaptörler kartındaki **Göm ve kaydet**, yamayı asıl ağırlıklara ekleyip (W + B·A) `runs/<yeni-isim>/` altına tek bir model olarak kaydeder. Bu model Türkçe model stüdyosunda açılır, üstüne yeni bir yama da yapılabilir. **Asıl modelin üstüne yaz** seçilirse eski hali `ckpt.before-lora.pt` olarak saklanır; o modele bağlı eski yamalar artık doğru çalışmaz.
 
 Küçük modellerde son normalizasyon katmanı da yamaya eklenir. Bu katman donukken model cevabından tam emin olamaz. Mac'te stüdyo Apple GPU'yu (MPS) kullanır.
@@ -230,6 +238,7 @@ Açık model her eğitimden ve her öğretmeden sonra `checkpoints/<isim>.pt` do
 | `model.py` | GPT: embedding, causal self-attention, MLP; RMSNorm, SwiGLU, RoPE, GQA ve MoE seçenekleri |
 | `server.py` | Eğitim döngüsü, örnekleme, sohbetten öğrenme, API |
 | `hf_lora.py` | LoRA stüdyosu: Hugging Face modeli yükleme, LoRA ince ayarı, önce/sonra karşılaştırma |
+| `teacher.py`, `static/teacher.js` | Öğretmen paneli: büyük bir modelle soru-cevap üretme ve kai'yi sınama |
 | `pretrain/export_hf.py` | Türkçe modeli Hugging Face Llama biçimine çevirir (LoRA stüdyosu ve başka araçlar için) |
 | `static/` | Arayüz ve canlı ağ görselleştirmesi |
 | `tools/make_dataset.py` | ~100 bin soru-cevaplık hazır veriyi kurallarla üretir (`data/kai_100k.txt`) |

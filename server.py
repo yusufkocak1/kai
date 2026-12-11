@@ -12,6 +12,7 @@ from flask import Flask, jsonify, request, send_file, send_from_directory
 
 import hf_lora
 import pretrain_studio
+import teacher
 from model import GPT, GPTConfig
 from tokenizer import Tokenizer
 
@@ -27,6 +28,7 @@ MAX_TEXT_CHARS = 2_000_000
 app = Flask(__name__, static_folder=str(ROOT / "static"), static_url_path="")
 app.register_blueprint(hf_lora.bp)
 app.register_blueprint(pretrain_studio.bp)
+app.register_blueprint(teacher.bp)
 
 
 class Engine:

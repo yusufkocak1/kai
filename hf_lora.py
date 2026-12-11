@@ -220,7 +220,7 @@ def next_tokens(q, k=10):
 
 
 def busy():
-    return S.status in ("loading", "training")
+    return S.status in ("loading", "training") or getattr(S, "examining", False)
 
 
 def load_job(repo_id, r, alpha, targets, adapter_path=None):

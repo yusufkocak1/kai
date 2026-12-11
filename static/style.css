@@ -359,3 +359,17 @@ h3.mt { margin-top: 16px; margin-bottom: 8px; }
 .learn-result .anchor-report div { margin: 3px 0; }
 .sugg.local { border-color: rgba(52,211,153,.45); }
 .merge-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.08); }
+
+#teacherCard textarea, #teacherCard input:not([type=range]):not([type=checkbox]) { width: 100%; margin-top: 8px; }
+#teacherCard select { min-width: 220px; flex: 1; background: rgba(0,0,0,.3); color: inherit; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 6px 8px; }
+.teacher-terms { margin-top: 10px; }
+.terms-text { max-height: 220px; overflow: auto; white-space: pre-wrap; font-size: 12px; background: rgba(0,0,0,.25); padding: 10px; border-radius: 8px; }
+.teacher-scores { display: grid; gap: 8px; margin-top: 10px; }
+.teacher-scores .score { display: grid; grid-template-columns: 210px 1fr 90px; align-items: center; gap: 10px; font-size: 13px; }
+.teacher-scores .track { height: 10px; background: rgba(255,255,255,.06); border-radius: 99px; overflow: hidden; }
+.teacher-scores .track div { height: 100%; background: var(--good); }
+.teacher-scores .history { font-size: 12px; color: var(--muted); }
+.teacher-results { display: grid; gap: 6px; margin-top: 8px; font-size: 12.5px; }
+.teacher-results .row-item { padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.03); }
+.teacher-results .row-item.bad { border-left: 3px solid var(--bad); }
+.teacher-results .row-item.ok { border-left: 3px solid var(--good); }
