@@ -22,6 +22,7 @@ from pretrain.prepare import parse_count  # noqa: E402
 PRESETS = {
     "tiny": dict(n_layer=2, n_head=4, n_kv_head=2, n_embd=64, block_size=128),
     "25m": dict(n_layer=8, n_head=6, n_kv_head=2, n_embd=384, block_size=512),
+    "50m": dict(n_layer=12, n_head=8, n_kv_head=2, n_embd=512, block_size=512),
     "100m": dict(n_layer=12, n_head=12, n_kv_head=4, n_embd=768, block_size=1024),
     "500m": dict(n_layer=24, n_head=20, n_kv_head=4, n_embd=1280, block_size=1024),
 }

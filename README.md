@@ -162,6 +162,7 @@ python pretrain/sample.py --run runs/tr25m --prompt "İstanbul'da bir gün"
 |---|---|---|---|---|
 | `tiny` | 0,6M | 128 | 12M | CPU'da dakikalar (test için) |
 | `25m` | 25M | 512 | 500M | ~1 saat |
+| `50m` | 50M | 512 | 1B | ~4 saat |
 | `100m` | 100M | 1024 | 2B | ~1 gün |
 | `500m` | 450M | 1024 | 9B | ~2 hafta (`--checkpointing --batch 4 --accum 32`) |
 
