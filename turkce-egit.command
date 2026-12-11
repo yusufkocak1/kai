@@ -38,7 +38,8 @@ echo "Gerekli paketler kontrol ediliyor..."
 
 caffeinate -i -w $$ &
 TOKENS="${TOKENS:-600M}"
-PRESET="${PRESET:-25m}"
+PRESET="${PRESET:-${PRESENT:-25m}}"
+echo "Ayarlar: model $PRESET · veri $TOKENS token"
 echo
 echo "1) Türkçe veri hazırlanıyor: $TOKENS token"
 .venv/bin/python pretrain/prepare.py --tokens "$TOKENS" --out data_tr || { read -r -p "Enter"; exit 1; }

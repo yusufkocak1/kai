@@ -165,6 +165,9 @@ def main():
 
     ckpt_path = out / "ckpt.pt"
     resume = torch.load(ckpt_path, map_location="cpu", weights_only=False) if ckpt_path.exists() else None
+    if resume and "optim" not in resume:
+        sys.exit(f"{ckpt_path} eğitime devam edilebilecek bir kayıt değil (LoRA ile birleştirilmiş ya da dışa aktarılmış model; "
+                 f"optimizer durumu yok). Bu klasöre dokunulmadı. Başka bir --out klasörü kullan.")
     if resume:
         a.preset = resume["args"]["preset"]
         a.block = resume["config"]["block_size"]

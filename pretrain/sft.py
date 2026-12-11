@@ -126,6 +126,9 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     ckpt_path = out / "ckpt.pt"
     resume = torch.load(ckpt_path, map_location="cpu", weights_only=False) if ckpt_path.exists() else None
+    if resume and "optim" not in resume:
+        sys.exit(f"{ckpt_path} eğitime devam edilebilecek bir kayıt değil (LoRA ile birleştirilmiş ya da dışa aktarılmış model; "
+                 f"optimizer durumu yok). Bu klasöre dokunulmadı. Başka bir --out klasörü kullan.")
     base_ck = torch.load(base / "ckpt.pt", map_location="cpu", weights_only=False)
     tok = load_tokenizer(Path(base_ck["args"]["data"]) / "tokenizer.json")
     tok.save(str(out / "tokenizer.json"))
