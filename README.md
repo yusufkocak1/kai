@@ -28,11 +28,26 @@ Tarayıcıda aç: http://127.0.0.1:5000
 
 ## Sunum modu
 
-Üst bardaki **▶ Sunum** butonu, ekrandaki her bölümü sırayla vurgulayıp hiç bilmeyen birine anlatır gibi açıklayan 28 adımlık bir tur başlatır: LLM nedir, tokenizer, parametre, loss, embedding, attention, sıcaklık, RLHF, RMSNorm/SwiGLU/RoPE, GQA, MoE.
+Üst bardaki **▶ Sunum** butonu, ekrandaki her bölümü sırayla vurgulayıp hiç bilmeyen birine anlatır gibi açıklayan 37 adımlık bir tur başlatır: LLM nedir, tokenizer, parametre, loss, embedding, attention, sıcaklık, RLHF, RMSNorm/SwiGLU/RoPE, GQA, MoE, ön eğitim/ince ayar, LoRA ve gerçek Türkçe modelimiz.
+
+Her adımın altında konuyu hiç bilmeyenler için **🏠 gündelik hayattan bir örnek** (MoE için hastane, öğrenme hızı için duş musluğu, embedding için harita koordinatları…), varsa **🔢 somut sayılar** ve açılır **🎤 soru gelirse** notları var.
 
 - **→ / ←** (ya da sunum kumandası: PageDown/PageUp) ile ilerle, **Esc** ile çık.
 - Bazı adımlarda canlı gösterim düğmeleri var: *Eğitimi başlat*, *"selam" yaz*, *3 cevap üret*, *MoE ile eğit*.
 - **A− / A+** yazıyı projeksiyon için büyütür; alttaki menüden istediğin bölüme atlayabilirsin.
+
+## Sohbet terminali
+
+Üst menüdeki **⌨️ Sohbet terminali** (`/terminal.html`) istediğin modeli bağlayıp konuşabildiğin terminal görünümlü bir ekran:
+
+- `runs/` altındaki kendi Türkçe modellerin (25M, 50M, SFT sürümleri…)
+- LoRA stüdyosunda yüklü model (yamasıyla birlikte)
+- Hugging Face'ten herhangi bir sohbet modeli (`Qwen/Qwen2.5-0.5B-Instruct` gibi; bu bilgisayarda çalışır)
+- OpenAI uyumlu her API: EVREN, Ollama (`localhost:11434`), LM Studio (`localhost:1234`), OpenAI ya da kendi adresin
+
+Komutlar: `/model` model seç · `/vs <model>` iki modeli yan yana yarıştır · `/connect` yeni bağlantı · `/system <metin>` rol ver · `/temp 0.7` · `/max 512` · `/think on|off` · `/clear` · `/export` · `/help`. Enter gönderir, Shift+Enter yeni satır, ↑ eski mesajlar, Tab tamamlar, Esc durdurur.
+
+API anahtarları sadece kai çalışırken bellekte tutulur; diske ve tarayıcıya yazılmaz. EVREN için öğretmen panelinde girdiğin anahtar ya da `EVREN_LLM_KEY` ortam değişkeni otomatik kullanılır.
 
 ## Nasıl kullanılır
 
@@ -238,6 +253,8 @@ Açık model her eğitimden ve her öğretmeden sonra `checkpoints/<isim>.pt` do
 | `model.py` | GPT: embedding, causal self-attention, MLP; RMSNorm, SwiGLU, RoPE, GQA ve MoE seçenekleri |
 | `server.py` | Eğitim döngüsü, örnekleme, sohbetten öğrenme, API |
 | `hf_lora.py` | LoRA stüdyosu: Hugging Face modeli yükleme, LoRA ince ayarı, önce/sonra karşılaştırma |
+| `chat_hub.py`, `static/terminal.*` | Sohbet terminali: yerel, Hugging Face ve API modellerine tek ekrandan bağlanma |
+| `static/tour-notes.js` | Sunumdaki gündelik hayat örnekleri, somut sayılar ve olası sorular |
 | `teacher.py`, `static/teacher.js` | Öğretmen paneli: büyük bir modelle soru-cevap üretme ve kai'yi sınama |
 | `pretrain/export_hf.py` | Türkçe modeli Hugging Face Llama biçimine çevirir (LoRA stüdyosu ve başka araçlar için) |
 | `static/` | Arayüz ve canlı ağ görselleştirmesi |

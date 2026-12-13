@@ -312,6 +312,48 @@ const TOUR = [
     action: { label: "Modeller menüsünü aç", run: () => { openModels(); setTimeout(() => Tour.render(), 400); } },
   },
   {
+    chapter: "Gerçek dünya",
+    title: "Gerçek bir Türkçe model",
+    body: () => `<p>Buraya kadar gördüğün küçük kai'nin aynısını, gerçek Türkçe metinle ve çok daha büyük olarak eğittik:</p>
+      <ul><li><b>Veri:</b> FineWeb-2'nin Türkçe kısmı; web'den toplanmış, temizlenmiş metin. 1 milyar token kullandık.</li>
+      <li><b>Tokenizer:</b> Türkçe'ye özel, 32 bin parçalık BPE.</li>
+      <li><b>Model:</b> modern tarif (RMSNorm, SwiGLU, RoPE, GQA). 25 milyon ve 50 milyon parametrelik iki sürüm.</li>
+      <li><b>Donanım:</b> tek bir Mac. 25M model ~17 saatte, 50M model ~3 günde eğitiliyor.</li>
+      <li><b>Sonra:</b> soru-cevap ince ayarı (SFT) ve LoRA ile konu öğretme.</li></ul>
+      <p>Sonuç ChatGPT değil ama akıcı Türkçe cümleler kuruyor, basit soruları cevaplayabiliyor ve <b>her adımı bizim kontrolümüzde</b>.</p>`,
+  },
+  {
+    chapter: "Gerçek dünya",
+    title: "Ölçek: ne kadar büyütmeli?",
+    body: () => `<p>Aynı tarifle model büyüdükçe hata düşüyor. Bizim Türkçe modeller için tahmini tablo:</p>
+      <table class="tour-table"><tr><th>Model</th><th>Gereken veri</th><th>Loss</th><th>Kararsız kaldığı seçenek</th></tr>
+      <tr><td>25M</td><td>0,5 milyar token</td><td>3,94 (ölçüldü)</td><td>~51</td></tr>
+      <tr><td>50M</td><td>1 milyar token</td><td>~3,5</td><td>~32</td></tr>
+      <tr><td>100M</td><td>2 milyar token</td><td>~3,1</td><td>~22</td></tr>
+      <tr><td>250M</td><td>5 milyar token</td><td>~2,75</td><td>~16</td></tr></table>
+      <p>Her ikiye katlamada kazanç biraz azalıyor ama sürüyor. Asıl sınır <b>hesaplama gücü</b>: Mac'te 50M üç gün sürerken, 8 adet H200 ekran kartıyla ~300M'lik bir model yaklaşık bir saatte eğitilebilir.</p>`,
+  },
+  {
+    chapter: "Gerçek dünya",
+    title: "Öğretmen model: usta-çırak",
+    body: () => `<p>Küçük modelimize bir konuyu öğretmek için büyük bir modeli <b>öğretmen</b> olarak kullanabiliriz:</p>
+      <ol><li>Öğretmen konu hakkında yüzlerce soru-cevap üretir.</li>
+      <li>Bir kısmı sınav için ayrılır, kalanıyla küçük model LoRA ile eğitilir.</li>
+      <li>Öğretmen, küçük modelin sınav cevaplarını "doğru / yanlış" diye notlar.</li></ol>
+      <p>Sınavı eğitimden önce ve sonra yaparak modelin gerçekten öğrenip öğrenmediğini ölçüyoruz. Sınav soruları eğitimde hiç gösterilmediği için, bu sorularda gelişme varsa model sadece ezberlememiş, konuyu genellemiş demektir.</p>
+      <div class="tour-warn">Dikkat: öğretmen dış bir hizmetse, gönderilen her şey o hizmete gider. Şirket verisini izinsiz göndermiyoruz.</div>`,
+  },
+  {
+    chapter: "Gerçek dünya",
+    title: "Sohbet terminali",
+    body: () => `<p>Üst menüdeki <b>⌨️ Sohbet terminali</b>, istediğin modeli bağlayıp konuşabildiğin bir ekran:</p>
+      <ul><li>Kendi eğittiğimiz modeller (runs/ klasörü)</li>
+      <li>Hugging Face'ten indirilen hazır modeller</li>
+      <li>EVREN, Ollama, LM Studio, OpenAI gibi OpenAI uyumlu API'ler</li></ul>
+      <p><b>/vs</b> komutuyla aynı soruyu iki modele birden sorup cevapları yan yana görebilirsin: bizim 25M'lik model ile milyarlık bir model arasındaki farkı anlatmanın en hızlı yolu.</p>`,
+    action: { label: "Terminali yeni sekmede aç", run: () => window.open("/terminal.html", "_blank") },
+  },
+  {
     chapter: "Özet",
     title: "Özetle bir LLM",
     body: () => `<div class="tour-flow">
@@ -328,6 +370,15 @@ const TOUR = [
 
 const Tour = {
   index: 0,
+
+  notes(title) {
+    const n = (typeof TOUR_NOTES !== "undefined" && TOUR_NOTES[title]) || {};
+    let html = "";
+    if (n.life) html += `<div class="tour-note life"><div class="tour-note-h">🏠 Gündelik hayattan</div>${n.life}</div>`;
+    if (n.numbers) html += `<div class="tour-note figures"><div class="tour-note-h">🔢 Somut sayılar</div>${n.numbers}</div>`;
+    if (n.qa && n.qa.length) html += `<details class="tour-note qa"><summary>🎤 Soru gelirse (${n.qa.length})</summary>${n.qa.map(([q, a]) => `<p><b>${q}</b><br>${a}</p>`).join("")}</details>`;
+    return html;
+  },
   active: false,
   scale: Number(localStorage.getItem("kai.tourScale") || 1),
 
@@ -376,7 +427,7 @@ const Tour = {
         <button class="tour-x" title="kapat (Esc)">✕</button>
       </div>
       <h3>${step.title}</h3>
-      <div class="tour-body">${step.body()}</div>
+      <div class="tour-body">${step.body()}${Tour.notes(step.title)}</div>
       ${step.action ? `<div class="tour-actions">${actionBtn(step.action, "primary small")}${actionBtn(step.action.undo, "ghost small undo")}</div>` : ""}
       <div class="tour-nav">
         <select class="tour-jump">${chapters.map((c) => `<option ${c === step.chapter ? "selected" : ""}>${c}</option>`).join("")}</select>

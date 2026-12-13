@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kai — sohbet terminali</title>
+<link rel="stylesheet" href="terminal.css">
+</head>
+<body>
+<header class="bar">
+  <a href="/" class="back">← kai</a>
+  <span class="title">kai<span class="dim">://</span>terminal</span>
+  <button id="modelBtn" class="pick" title="Model seç (/model)">model: <b id="modelName">seçilmedi</b> ▾</button>
+  <button id="vsBtn" class="pick" title="İki modeli yan yana karşılaştır (/vs)">⇆ karşılaştır: <b id="vsName">kapalı</b></button>
+  <span class="spacer"></span>
+  <button id="connectBtn" class="pick">+ bağlan</button>
+  <button id="helpBtn" class="pick">? yardım</button>
+</header>
+
+<main id="screen" class="screen" aria-live="polite"></main>
+
+<div id="menu" class="menu" hidden></div>
+
+<footer class="input-zone">
+  <div id="suggest" class="suggest" hidden></div>
+  <div class="prompt-row">
+    <span class="caret">❯</span>
+    <textarea id="input" rows="1" spellcheck="false" placeholder="Bir şey yaz… ( / komutlar · Enter gönder · Shift+Enter yeni satır · Esc durdur )"></textarea>
+  </div>
+  <div class="status">
+    <span id="stModel">model yok</span>
+    <span id="stSettings"></span>
+    <span id="stSpeed"></span>
+    <span class="spacer"></span>
+    <span id="stState" class="dim">hazır</span>
+  </div>
+</footer>
+
+<dialog id="connectDlg">
+  <form method="dialog" id="connectForm">
+    <h3>Model bağla</h3>
+    <div class="tabs" id="connTabs">
+      <button type="button" data-k="api" class="on">API (OpenAI uyumlu)</button>
+      <button type="button" data-k="hf">Hugging Face</button>
+    </div>
+    <div data-pane="api">
+      <label>Hazır adresler
+        <select id="cPreset">
+          <option value="evren">EVREN (SSB)</option>
+          <option value="ollama">Ollama (bu bilgisayar)</option>
+          <option value="lmstudio">LM Studio (bu bilgisayar)</option>
+          <option value="openai">OpenAI</option>
+          <option value="custom">Başka bir adres…</option>
+        </select>
+      </label>
+      <label>Bağlantı adı <input id="cName" value="evren"></label>
+      <label>Adres <input id="cUrl" placeholder="https://…/v1"></label>
+      <label>API anahtarı <input id="cKey" type="password" autocomplete="off" placeholder="Ollama / LM Studio için boş bırak"></label>
+      <p class="note" id="cNote">Anahtar sadece kai çalışırken bellekte durur; diske ve tarayıcıya yazılmaz.</p>
+    </div>
+    <div data-pane="hf" hidden>
+      <label>Model adı <input id="cRepo" placeholder="Qwen/Qwen2.5-0.5B-Instruct"></label>
+      <p class="note">Model bu bilgisayara indirilir ve burada çalışır. 0.5B–1.5B arası modeller dizüstünde rahat çalışır.</p>
+    </div>
+    <p class="err" id="cErr"></p>
+    <div class="row">
+      <button value="cancel" formnovalidate>Vazgeç</button>
+      <button id="cGo" value="default" class="primary">Bağlan</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="terminal.js"></script>
+</body>
+</html>
