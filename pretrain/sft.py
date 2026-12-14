@@ -79,7 +79,11 @@ def encode(tok, q, a, block):
 
 def batches(examples, batch, pad, device, block):
     width = max(len(e[0]) for e in examples) - 1
-    x = torch.full((batch, min(block, -(-width // 64) * 64)), pad)
+    if device == "mps":
+        width = next(w for w in (block // 4, block // 2, block) if w >= width)
+    else:
+        width = min(block, -(-width // 64) * 64)
+    x = torch.full((batch, width), pad)
     y = torch.full_like(x, -1)
     for i, (ids, labels) in enumerate(examples):
         n = len(ids) - 1
@@ -216,12 +220,13 @@ def main():
             opt.step()
             opt.zero_grad(set_to_none=True)
             step += 1
-            if device == "mps" and step % 25 == 0:
+            if device == "mps":
                 torch.mps.empty_cache()
 
             if step % 10 == 0 or step == 1:
-                elapsed = time.time() - t0
-                per_step = elapsed / max(1, step - start_step)
+                now = time.time()
+                per_step = (now - t0) / max(1, step - start_step)
+                t0, start_step = now, step
                 print(f"adım {step:>5}/{total_steps} · loss {loss_sum:.3f} · lr {lr:.2e} · {per_step:.1f} sn/adım · "
                       f"kalan {(total_steps - step) * per_step / 3600:.1f} sa", flush=True)
                 log.write(json.dumps({"step": step, "total": total_steps, "loss": round(loss_sum, 4)}) + "\n")
