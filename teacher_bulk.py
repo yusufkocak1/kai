@@ -149,6 +149,7 @@ def topics_job(model, target, budget):
     existing = read_jsonl(TOPICS)
     limit = B.stats["spent"] + budget
     seen = {t["topic"].lower() for t in existing}
+    saved = len(existing)
     per_cat = -(-target // len(CATEGORIES))
     by_cat = {}
     for t in existing:
@@ -156,25 +157,27 @@ def topics_job(model, target, budget):
     for category in CATEGORIES:
         have = by_cat.get(category, [])
         tries = 0
-        while len(have) < per_cat and tries < per_cat // TOPIC_BATCH + 4:
+        while len(have) < per_cat and saved < target and tries < per_cat // TOPIC_BATCH + 4:
             tries += 1
             if B.stats["spent"] >= limit:
                 return set_job(status="done", message=f"Bütçe sınırına ({budget} CR) ulaşıldı, durdu. Bütçeyi artırıp tekrar başlatabilirsin.")
-            need = min(TOPIC_BATCH, per_cat - len(have))
+            need = min(TOPIC_BATCH, per_cat - len(have), target - saved)
             avoid = "5. Şunları tekrar yazma:\n" + "\n".join(f"- {t}" for t in have[-120:]) if have else ""
             text = ask(model, TOPIC_PROMPT.format(category=category, count=need, avoid=avoid), need * 25 + 300, 0.9)
             new = []
             for line in text.splitlines():
                 title = clean_title(line)
-                if title and title.lower() not in seen:
+                if title and title.lower() not in seen and len(new) < need:
                     seen.add(title.lower())
                     new.append(title)
-            new = new[:need]
             append_lines(TOPICS, [json.dumps({"category": category, "topic": t}, ensure_ascii=False) for t in new])
             have += new
-            total = len(seen)
-            set_job(done=min(total, target), total=target, message=f"{total:,} / {target:,} konu başlığı · şu an: {category}")
-    set_job(status="done", done=len(seen), message=f"{len(seen):,} konu başlığı hazır. Şimdi soru-cevap üretimini başlatabilirsin.")
+            saved += len(new)
+            set_job(done=min(saved, target), total=target, message=f"{saved:,} / {target:,} konu başlığı · şu an: {category}")
+        if saved >= target:
+            break
+    set_job(status="done", done=min(saved, target), total=target,
+            message=f"{saved:,} konu başlığı hazır. Şimdi soru-cevap üretimini başlatabilirsin.")
 
 
 def one_topic(model, item, per_topic):
