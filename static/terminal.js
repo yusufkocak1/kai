@@ -10,7 +10,7 @@ const S = {
   turns: store.get("turns", []), history: store.get("history", []), hIndex: -1,
   aborts: [], busy: false,
 };
-const KIND = { run: "Senin modellerin (runs/)", lora: "LoRA stüdyosu", hf: "Hugging Face", api: "API bağlantıları" };
+const KIND = { run: "Senin modellerin (runs/)", lora: "İnce ayar sayfasındaki model", hf: "Hugging Face", api: "API bağlantıları" };
 const COMMANDS = [
   ["/model", "model seç ya da /model <ad>"],
   ["/vs", "ikinci modelle yan yana karşılaştır · /vs <ad> · /vs off"],
@@ -44,9 +44,8 @@ function line(text, cls = "") {
 function welcome() {
   const el = document.createElement("div");
   el.className = "welcome";
-  el.innerHTML = `<span class="logo">  ▄▀ kai terminali</span>
-  Kendi modelini, Hugging Face'ten bir modeli ya da EVREN/Ollama gibi bir API'yi bağla, konuş.
-  <code>/model</code> model seç · <code>/connect</code> yeni bağlantı · <code>/vs</code> iki modeli yarıştır · <code>/help</code> tüm komutlar`;
+  el.innerHTML = `Kendi modelini, Hugging Face'ten bir modeli ya da EVREN/Ollama gibi bir API'yi bağla, konuş.
+<code>/model</code> model seç · <code>/connect</code> yeni bağlantı · <code>/vs</code> iki modeli yarıştır · <code>/help</code> tüm komutlar`;
   screen.appendChild(el);
 }
 
@@ -221,7 +220,9 @@ function showMenu(pickFor) {
   if (pickFor === "vs") html = `<div class="opt" data-id=""><span class="k">kapalı</span><span class="d">tek model</span></div>` + html;
   html += `<div class="group">yeni</div><div class="opt" data-connect="1"><span class="k">+ bağlan…</span><span class="d">EVREN, Ollama, LM Studio, OpenAI, Hugging Face</span></div>`;
   menu.innerHTML = html;
-  menu.style.left = (pickFor === "vs" ? $("vsBtn") : $("modelBtn")).offsetLeft + "px";
+  const r = (pickFor === "vs" ? $("vsBtn") : $("modelBtn")).getBoundingClientRect();
+  menu.style.left = Math.max(8, Math.min(r.left, innerWidth - 420)) + "px";
+  menu.style.top = r.bottom + 6 + "px";
   menu.hidden = false;
   menu.onclick = async (e) => {
     const x = e.target.closest("[data-x]");

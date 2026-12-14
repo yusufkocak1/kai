@@ -3,20 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>kai — sohbet terminali</title>
+<title>kai — Sohbet</title>
+<link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="terminal.css">
 </head>
-<body>
-<header class="bar">
-  <a href="/" class="back">← kai</a>
-  <span class="title">kai<span class="dim">://</span>terminal</span>
-  <button id="modelBtn" class="pick" title="Model seç (/model)">model: <b id="modelName">seçilmedi</b> ▾</button>
-  <button id="vsBtn" class="pick" title="İki modeli yan yana karşılaştır (/vs)">⇆ karşılaştır: <b id="vsName">kapalı</b></button>
-  <span class="spacer"></span>
-  <button id="connectBtn" class="pick">+ bağlan</button>
-  <button id="helpBtn" class="pick">? yardım</button>
+<body data-page="sohbet">
+<div class="app">
+<nav class="app-nav" id="appNav"></nav>
+<script src="shell.js"></script>
+<div class="page term-page">
+<header class="page-head">
+  <div class="page-title"><h1>Sohbet</h1><p>Kendi modelini, Hugging Face'ten bir modeli ya da bir API'yi bağla ve konuş</p></div>
+  <div class="page-actions">
+    <button id="modelBtn" class="pick" title="Model seç (/model)">model: <b id="modelName">seçilmedi</b> ▾</button>
+    <button id="vsBtn" class="pick" title="İki modeli yan yana karşılaştır (/vs)">⇆ karşılaştır: <b id="vsName">kapalı</b></button>
+    <button id="connectBtn" class="pick">+ bağlan</button>
+    <button id="helpBtn" class="pick">? komutlar</button>
+  </div>
 </header>
-
+<div class="term">
 <main id="screen" class="screen" aria-live="polite"></main>
 
 <div id="menu" class="menu" hidden></div>
@@ -35,6 +40,9 @@
     <span id="stState" class="dim">hazır</span>
   </div>
 </footer>
+</div>
+</div>
+</div>
 
 <dialog id="connectDlg">
   <form method="dialog" id="connectForm">

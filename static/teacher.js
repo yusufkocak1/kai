@@ -8,7 +8,9 @@ function teacherMsg(text, ok = true) {
 
 function renderTeacher(st) {
   const models = st.models || [];
-  $("teacherBody").hidden = !st.connected || (st.terms && !st.terms.accepted);
+  const ready = st.connected && !(st.terms && !st.terms.accepted);
+  $("teacherBody").hidden = !ready;
+  $("teacherModelRow").hidden = !ready;
   $("teacherTerms").hidden = !(st.connected && st.terms && !st.terms.accepted);
   if (st.connected) {
     const sel = $("teacherModel");
@@ -24,7 +26,7 @@ function renderTeacher(st) {
   const job = st.job || {};
   const running = job.status === "running";
   $("teacherGenerate").disabled = running;
-  $("teacherExam").disabled = running;
+  $("teacherExam").disabled = running || !TS.examModel;
   const pct = running && job.total ? (100 * job.done) / job.total : 0;
   $("teacherProgress").hidden = !running;
   $("teacherBar").style.width = `${pct}%`;
@@ -54,20 +56,31 @@ function finishJob(job) {
   TS.lastResult = job.result;
   if (job.kind === "generate") {
     const { train, test } = job.result;
-    $("pairsInput").value = train.map(([q, a]) => `S: ${q}\nC: ${a}`).join("\n\n");
-    updatePairsInfo();
+    localStorage.setItem("kai.loraPairs", train.map(([q, a]) => `S: ${q}\nC: ${a}`).join("\n\n"));
     TS.test = test;
     localStorage.setItem("kai.teacherTest", JSON.stringify(test));
-    teacherMsg(`${train.length} soru-cevap soldaki veri kutusuna kondu, ${test.length} tanesi sınav için ayrıldı (eğitimde kullanılmayacak). Şimdi kai'yi bir kez sına, sonra ince ayar yap.`);
+    teacherMsg(`${train.length} soru-cevap İnce ayar sayfasının veri kutusuna kondu, ${test.length} tanesi sınav için ayrıldı (eğitimde kullanılmayacak). Şimdi modeli bir kez sına, sonra ince ayar yap.`);
     updateExamInfo();
   } else if (job.kind === "exam") {
     showExam(job.result);
   }
 }
 
-function updateExamInfo() {
-  const trainCount = Math.min(20, pairs().length);
-  $("teacherExamInfo").textContent = `${TS.test.length} görmediği + ${trainCount} gördüğü soru`;
+function pairs() {
+  return parsePairs(localStorage.getItem("kai.loraPairs") || "");
+}
+
+async function updateExamInfo() {
+  const n = pairs().length;
+  $("teacherPairsInfo").textContent = n ? `veri kutusunda ${n.toLocaleString("tr-TR")} soru-cevap var` : "";
+  $("teacherExamInfo").textContent = `${TS.test.length} görmediği + ${Math.min(20, n)} gördüğü soru`;
+  try {
+    const st = await api("/api/lora/state");
+    TS.examModel = st.repo_id ? st.repo_id + (st.adapter ? ` + ${st.adapter} yaması` : "") : null;
+  } catch { TS.examModel = null; }
+  $("examTarget").innerHTML = TS.examModel ? `sınanacak model: <b>${escapeHtml(TS.examModel)}</b>`
+    : `İnce ayar sayfasında yüklü model yok · <a href="/lora.html">model yükle →</a>`;
+  $("teacherExam").disabled = !TS.examModel;
 }
 
 function short(text, n = 180) {
@@ -145,7 +158,7 @@ $("teacherKey").addEventListener("keydown", (e) => e.key === "Enter" && teacherC
 $("teacherAccept").onclick = teacherAccept;
 $("teacherGenerate").onclick = teacherGenerate;
 $("teacherExam").onclick = teacherExam;
-$("pairsInput").addEventListener("input", updateExamInfo);
+window.addEventListener("focus", updateExamInfo);
 updateExamInfo();
 api("/api/teacher/state").then((st) => {
   renderTeacher(st);

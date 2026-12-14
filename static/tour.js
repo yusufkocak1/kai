@@ -346,7 +346,7 @@ const TOUR = [
   {
     chapter: "Gerçek dünya",
     title: "Sohbet terminali",
-    body: () => `<p>Üst menüdeki <b>⌨️ Sohbet terminali</b>, istediğin modeli bağlayıp konuşabildiğin bir ekran:</p>
+    body: () => `<p>Soldaki menüdeki <b>Sohbet</b> sayfası, istediğin modeli bağlayıp konuşabildiğin bir ekran:</p>
       <ul><li>Kendi eğittiğimiz modeller (runs/ klasörü)</li>
       <li>Hugging Face'ten indirilen hazır modeller</li>
       <li>EVREN, Ollama, LM Studio, OpenAI gibi OpenAI uyumlu API'ler</li></ul>
@@ -509,3 +509,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "ArrowRight" || e.key === "PageDown") Tour.go(Tour.index + 1);
   if (e.key === "ArrowLeft" || e.key === "PageUp") Tour.go(Tour.index - 1);
 });
+if (new URLSearchParams(location.search).has("sunum")) {
+  history.replaceState(null, "", "/");
+  setTimeout(() => Tour.start(0), 800);
+}

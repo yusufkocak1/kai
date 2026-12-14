@@ -69,12 +69,12 @@ class NetworkView {
     const reuse = key === this.shapeKey;
     const old = this.columns;
 
-    const specs = [{ id: "emb", title: "Embedding", values: tr.embedding }];
+    const specs = [{ id: "emb", title: "Embedding", short: "Emb.", values: tr.embedding }];
     tr.layers.forEach((layer, l) => {
-      specs.push({ id: `mlp${l}`, title: `Katman ${l + 1} · ${layer.moe ? "MoE" : "MLP"}`, values: layer.mlp, layer: l, moe: layer.moe });
-      specs.push({ id: `res${l}`, title: `Katman ${l + 1} · çıkış`, values: layer.residual, layer: l });
+      specs.push({ id: `mlp${l}`, title: `Katman ${l + 1} · ${layer.moe ? "MoE" : "MLP"}`, short: `K${l + 1} ${layer.moe ? "MoE" : "MLP"}`, values: layer.mlp, layer: l, moe: layer.moe });
+      specs.push({ id: `res${l}`, title: `Katman ${l + 1} · çıkış`, short: `K${l + 1} çıkış`, values: layer.residual, layer: l });
     });
-    specs.push({ id: "out", title: "Sıradaki token", values: tr.outputs.map((o) => o.at(2)), out: true });
+    specs.push({ id: "out", title: "Sıradaki token", short: "Sıradaki", values: tr.outputs.map((o) => o.at(2)), out: true });
 
     const left = 150, right = this.w - 150, top = 54, bottom = this.h - 18;
     const step = (right - left) / (specs.length - 1);
@@ -251,7 +251,10 @@ class NetworkView {
     ctx.font = "600 11px Inter, system-ui, sans-serif";
     ctx.fillStyle = "#93a3bf";
     ctx.textAlign = "center";
-    ctx.fillText(c.title, c.cx, 18);
+    const cols = this.columns;
+    const gap = cols.length > 2 ? (cols[cols.length - 2].cx - cols[0].cx) / (cols.length - 2) : 999;
+    const title = c.short && ctx.measureText(c.title).width > gap - 8 ? c.short : c.title;
+    ctx.fillText(title, c.cx, 18);
     if (c.groups) this.drawExperts(c);
 
     c.nodes.forEach((n, i) => {

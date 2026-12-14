@@ -60,7 +60,7 @@ def kai_pairs():
 def teacher_pairs():
     path = ROOT / "data_teacher" / "pairs.jsonl"
     if not path.exists():
-        sys.exit("data_teacher/pairs.jsonl yok. Önce LoRA stüdyosundaki öğretmen panelinden toplu veri üret.")
+        sys.exit("data_teacher/pairs.jsonl yok. Önce Öğretmen sayfasından toplu veri üret.")
     for line in path.read_text(encoding="utf-8").splitlines():
         try:
             r = json.loads(line)

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kai — Öğretmen</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="ogretmen">
+<div class="app">
+<nav class="app-nav" id="appNav"></nav>
+<script src="shell.js"></script>
+<div class="page">
+<header class="page-head">
+  <div class="page-title"><h1>Öğretmen</h1><p>Büyük bir model (EVREN gibi) senin modelin için soru-cevap yazar ve onu sınar</p></div>
+  <div class="page-actions"><span id="teacherInfo" class="muted small">bağlı değil</span></div>
+</header>
+
+<main class="layout">
+  <aside class="sidebar">
+    <section class="card">
+      <div class="card-head"><span class="num">1</span><h2>Bağlan</h2></div>
+      <p class="hint">OpenAI uyumlu bir API anahtarı gir. Anahtar sadece kai çalışırken bellekte tutulur, diske yazılmaz.</p>
+      <div class="prompt-row">
+        <input id="teacherKey" type="password" placeholder="API anahtarı (evren_llm_…)" autocomplete="off">
+        <button id="teacherConnect">Bağlan</button>
+      </div>
+      <details class="small muted"><summary>gelişmiş</summary>
+        <input id="teacherUrl" placeholder="API adresi" value="https://evren-llmapi.ssyz.org.tr/v1">
+        <p class="hint">Her seferinde girmemek için kai'yi <code>EVREN_LLM_KEY=evren_llm_… .venv/bin/python server.py</code> ile başlatabilirsin.</p>
+      </details>
+      <div id="teacherTerms" class="teacher-terms" hidden>
+        <div class="msg">Bu API ilk kullanımdan önce kullanım şartlarının kabul edilmesini istiyor.</div>
+        <details><summary>Şartları oku</summary><pre id="teacherTermsText" class="terms-text">yükleniyor…</pre></details>
+        <button id="teacherAccept">Okudum, kabul ediyorum</button>
+      </div>
+      <div id="teacherModelRow" hidden>
+        <div class="sub">Öğretmen model</div>
+        <select id="teacherModel"></select>
+        <p class="hint">Fiyatlar milyon token başına kredi (CR). Hafta içi 09:00–18:00 arası 2 katı.</p>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Nasıl çalışır?</h2></div>
+      <ol class="steps-list">
+        <li><b>Konu paketi:</b> bir konu ver, öğretmen soru-cevap yazsın. Bir kısmı sınav için ayrılır.</li>
+        <li><b>Sına:</b> İnce ayar sayfasında yüklü modeli öğretmen puanlasın.</li>
+        <li><b>İnce ayar:</b> paketle modeli eğit, sonra tekrar sına.</li>
+        <li><b>Toplu veri:</b> binlerce konudan büyük bir veri seti hazırla; Türkçe modelin SFT'si için.</li>
+      </ol>
+      <p class="hint">Şirket ya da kişisel veriyi dış bir API'ye göndermeden önce izin al.</p>
+    </section>
+  </aside>
+
+  <section class="workspace">
+    <div class="status-strip">
+      <div class="bulk-progress" id="teacherProgress" hidden><div class="progress big"><div id="teacherBar"></div></div><b id="teacherPct">0%</b></div>
+      <div id="teacherMsg" class="msg info">Başlamak için soldan bağlan.</div>
+    </div>
+
+    <div id="teacherBody" class="workspace" hidden>
+      <section class="card">
+        <div class="card-head"><div class="row"><span class="num">2</span><h2>Konu paketi</h2></div><span class="muted small">İnce ayar sayfasının veri kutusuna gider</span></div>
+        <input id="teacherTopic" placeholder="konu, örn. Türkiye'nin coğrafi bölgeleri ve illeri">
+        <textarea id="teacherSource" rows="3" placeholder="kaynak metin (isteğe bağlı): öğretmen sadece buna dayanır, uydurmaz"></textarea>
+        <div class="two-col">
+          <div class="slider-row"><label>Kaç soru-cevap <b id="teacherCountVal"></b></label><input type="range" id="teacherCount" min="20" max="400" step="10" value="150"></div>
+          <div class="slider-row"><label>Sınav için ayrılan <b id="teacherHoldoutVal"></b></label><input type="range" id="teacherHoldout" min="0" max="40" step="5" value="20"></div>
+        </div>
+        <div class="row"><button class="primary" id="teacherGenerate">Üret</button><span class="muted small" id="teacherPairsInfo"></span><a class="ghost-link" href="/lora.html">İnce ayara git →</a></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><div class="row"><span class="num">3</span><h2>Sına</h2></div><span class="muted small" id="examTarget"></span></div>
+        <p class="hint">Model her soruya cevap verir (sıcaklık 0), öğretmen doğru cevapla karşılaştırıp puanlar. İnce ayardan önce ve sonra birer kez çalıştır.</p>
+        <div class="row"><button id="teacherExam">Sınavı başlat</button><span class="muted small" id="teacherExamInfo"></span></div>
+        <div id="teacherScores" class="teacher-scores"></div>
+        <details id="teacherDetails" hidden><summary>Soru soru sonuçlar</summary><div id="teacherResults" class="teacher-results"></div></details>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><div class="row"><span class="num">4</span><h2>Toplu veri</h2></div><span class="muted small">Türkçe modelin SFT'si için · data_teacher/</span></div>
+        <p class="hint">Öğretmen önce 50 ana kategoriyi binlerce konu başlığına böler, sonra her konu için soru-cevap yazar. Durdurup sonra kaldığı yerden devam edebilirsin.</p>
+        <div class="two-col">
+          <div class="slider-row"><label>Konu başlığı sayısı <b id="bulkTargetVal"></b></label><input type="range" id="bulkTarget" min="500" max="20000" step="500" value="10000"></div>
+          <div class="slider-row"><label>Konu başına soru-cevap <b id="bulkPerVal"></b></label><input type="range" id="bulkPer" min="3" max="20" step="1" value="10"></div>
+        </div>
+        <div class="row"><span class="muted small">Bu çalışmada en fazla</span><input id="bulkBudget" type="number" min="1" step="1" value="20" style="width:80px"><span class="muted small">CR harca (bütçe dolunca kendisi durur)</span></div>
+        <label class="small muted check"><input type="checkbox" id="bulkPeak" checked> Hafta içi 09:00–18:00 arası bekle (o saatlerde kredi 2 kat harcanıyor)</label>
+        <div class="row">
+          <button id="bulkTopics">a) Konu başlıklarını üret</button>
+          <button class="primary" id="bulkPairs">b) Soru-cevap üret</button>
+          <button id="bulkStop" disabled>Durdur</button>
+        </div>
+        <div class="bulk-progress"><div class="progress big"><div id="bulkBar"></div></div><b id="bulkPct">0%</b></div>
+        <div id="bulkMsg" class="msg info">hazır</div>
+        <div id="bulkStats" class="muted small"></div>
+        <details id="bulkSampleBox"><summary>Örneklere bak</summary><div id="bulkSample" class="teacher-results"></div></details>
+        <p class="hint">Bitince Türkçe modele SFT: <code>.venv/bin/python pretrain/sft.py --base runs/tr50m --out runs/tr50m-sft2 --sources teacher,kai</code></p>
+      </section>
+    </div>
+  </section>
+</main>
+</div>
+</div>
+<script src="common.js"></script>
+<script src="teacher.js"></script>
+</body>
+</html>

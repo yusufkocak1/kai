@@ -3,21 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>kai — canlı dil modeli</title>
+<title>kai — Laboratuvar</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<header class="topbar">
-  <div class="brand">
-    <div class="logo">k<span>ai</span></div>
-    <div class="tagline">küçük ama gerçek bir GPT — eğit, konuş, öğret</div>
-  </div>
-  <div class="topinfo">
-    <button class="tour-btn" id="tourBtn">▶ Sunum</button>
-    <a class="model-btn link-btn" href="/lora.html" title="Hugging Face'ten hazır bir modele LoRA ile ince ayar">🧩 LoRA stüdyosu</a>
-    <a class="model-btn link-btn" href="/turkce.html" title="pretrain/ ile eğittiğin Türkçe modeli izle ve dene">🇹🇷 Türkçe model</a>
-    <a class="model-btn link-btn" href="/terminal.html" title="İstediğin modeli (kendi modelin, Hugging Face, EVREN, Ollama…) bağla ve sohbet et">⌨️ Sohbet terminali</a>
-    <span id="modelInfo" class="muted"></span>
+<body data-page="lab">
+<div class="app">
+<nav class="app-nav" id="appNav"></nav>
+<script src="shell.js"></script>
+<div class="page">
+<header class="page-head">
+  <div class="page-title"><h1>Laboratuvar</h1><p>Küçük ama gerçek bir GPT: veriyi ver, eğit, içini izle, konuşarak öğret</p></div>
+  <div class="page-actions">
+    <span id="modelInfo" class="muted small"></span>
     <button class="model-btn" id="modelBtn"><span class="muted small">model</span> <b id="modelName">kai</b> ▾</button>
     <span id="statusPill" class="pill idle">model yok</span>
   </div>
@@ -219,6 +216,8 @@
     </section>
   </section>
 </main>
+</div>
+</div>
 <div id="tourLayer" class="tour-layer" hidden>
   <div id="tourSpot" class="tour-spot"></div>
   <div id="tourCard" class="tour-card"></div>

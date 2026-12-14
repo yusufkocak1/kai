@@ -3,19 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>kai — Türkçe model stüdyosu</title>
+<title>kai — Türkçe model</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<header class="topbar">
-  <div class="brand">
-    <div class="logo">k<span>ai</span></div>
-    <div class="tagline">Türkçe model stüdyosu — sıfırdan eğittiğin modeli izle ve dene</div>
-  </div>
-  <div class="topinfo">
-    <a class="model-btn link-btn" href="/">← kai'ye dön</a>
-    <a class="model-btn link-btn" href="/terminal.html">⌨️ Sohbet terminali</a>
-    <span id="deviceInfo" class="muted"></span>
+<body data-page="turkce">
+<div class="app">
+<nav class="app-nav" id="appNav"></nav>
+<script src="shell.js"></script>
+<div class="page">
+<header class="page-head">
+  <div class="page-title"><h1>Türkçe model</h1><p>Sıfırdan eğittiğin modelin eğitimini izle, metin ürettir, tokenizer'ını incele</p></div>
+  <div class="page-actions">
+    <span id="deviceInfo" class="muted small"></span>
     <span id="statusPill" class="pill idle">model yok</span>
   </div>
 </header>
@@ -76,6 +75,8 @@
     </section>
   </section>
 </main>
+</div>
+</div>
 <script src="turkce.js"></script>
 </body>
 </html>

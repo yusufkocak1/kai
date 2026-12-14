@@ -57,7 +57,7 @@ def available():
     items = local_runs()
     if hf_lora.S.model is not None:
         items.append({"id": "lora:current", "label": f"lora:{hf_lora.S.repo_id}", "kind": "lora",
-                      "detail": f"LoRA stüdyosundaki model{' + ' + hf_lora.S.adapter + ' yaması' if hf_lora.S.adapter else ''}"})
+                      "detail": f"İnce ayar sayfasındaki model{' + ' + hf_lora.S.adapter + ' yaması' if hf_lora.S.adapter else ''}"})
     for repo in H.hf_repos:
         items.append({"id": f"hf:{repo}", "label": repo, "kind": "hf", "detail": "Hugging Face modeli (bu bilgisayarda çalışır)"})
     for name, api in H.apis.items():
@@ -266,9 +266,9 @@ def events(body, stop):
         return
     if kind == "lora":
         if hf_lora.S.model is None:
-            raise RuntimeError("LoRA stüdyosunda yüklü model yok.")
+            raise RuntimeError("İnce ayar sayfasında yüklü model yok.")
         if hf_lora.busy():
-            raise RuntimeError("LoRA stüdyosundaki model şu an meşgul (eğitim ya da sınav sürüyor).")
+            raise RuntimeError("İnce ayar sayfasındaki model şu an meşgul (eğitim ya da sınav sürüyor).")
         yield from HFModel(model=hf_lora.S.model, tokenizer=hf_lora.S.tokenizer, plain=hf_lora.prompt_text).stream(
             messages, system, temperature, max_tokens, top_p, stop)
         return

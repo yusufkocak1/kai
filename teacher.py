@@ -334,7 +334,7 @@ def exam():
     if not items:
         return jsonify(error="Sınav için soru yok. Önce soru-cevap üret."), 400
     if hf_lora.S.model is None:
-        return jsonify(error="Önce LoRA stüdyosunda bir model yükle."), 400
+        return jsonify(error="Önce İnce ayar sayfasında bir model yükle."), 400
     if hf_lora.busy():
         return jsonify(error="Model şu an meşgul (eğitim ya da yükleme sürüyor)."), 409
     if (err := start("exam", len(items))):

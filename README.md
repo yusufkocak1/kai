@@ -26,9 +26,22 @@ python server.py
 
 Tarayıcıda aç: http://127.0.0.1:5000
 
+## Uygulamanın düzeni
+
+Bütün sayfalar soldaki menüden açılır:
+
+| Menü | Sayfa | Ne için |
+|---|---|---|
+| Laboratuvar | `/` | Küçük kai modelini veriden başlayıp eğit, sinir ağının içini canlı izle, konuşarak öğret |
+| Türkçe model | `/turkce.html` | `pretrain/` ile sıfırdan eğittiğin Türkçe modelin eğitimini izle ve dene |
+| İnce ayar | `/lora.html` | Hazır ya da kendi modeline LoRA yaması eğit, önce/sonra karşılaştır, yamayı göm |
+| Öğretmen | `/ogretmen.html` | Büyük bir modelle (EVREN vb.) soru-cevap üret, modelini sına, toplu SFT verisi hazırla |
+| Sohbet | `/terminal.html` | Herhangi bir modeli bağlayıp konuş, iki modeli yan yana karşılaştır |
+| ▶ Sunum | | Laboratuvarda adım adım anlatım turu |
+
 ## Sunum modu
 
-Üst bardaki **▶ Sunum** butonu, ekrandaki her bölümü sırayla vurgulayıp hiç bilmeyen birine anlatır gibi açıklayan 37 adımlık bir tur başlatır: LLM nedir, tokenizer, parametre, loss, embedding, attention, sıcaklık, RLHF, RMSNorm/SwiGLU/RoPE, GQA, MoE, ön eğitim/ince ayar, LoRA ve gerçek Türkçe modelimiz.
+Soldaki menüdeki **▶ Sunum** butonu, ekrandaki her bölümü sırayla vurgulayıp hiç bilmeyen birine anlatır gibi açıklayan 37 adımlık bir tur başlatır: LLM nedir, tokenizer, parametre, loss, embedding, attention, sıcaklık, RLHF, RMSNorm/SwiGLU/RoPE, GQA, MoE, ön eğitim/ince ayar, LoRA ve gerçek Türkçe modelimiz.
 
 Her adımın altında konuyu hiç bilmeyenler için **🏠 gündelik hayattan bir örnek** (MoE için hastane, öğrenme hızı için duş musluğu, embedding için harita koordinatları…), varsa **🔢 somut sayılar** ve açılır **🎤 soru gelirse** notları var.
 
@@ -38,7 +51,7 @@ Her adımın altında konuyu hiç bilmeyenler için **🏠 gündelik hayattan bi
 
 ## Sohbet terminali
 
-Üst menüdeki **⌨️ Sohbet terminali** (`/terminal.html`) istediğin modeli bağlayıp konuşabildiğin terminal görünümlü bir ekran:
+Soldaki menüdeki **Sohbet** sayfası (`/terminal.html`) istediğin modeli bağlayıp konuşabildiğin terminal görünümlü bir ekran:
 
 - `runs/` altındaki kendi Türkçe modellerin (25M, 50M, SFT sürümleri…)
 - LoRA stüdyosunda yüklü model (yamasıyla birlikte)
@@ -125,7 +138,7 @@ Bunu da bil: model sadece veride gördüğü kalıpları bilir. "token nedir" so
 
 ## LoRA stüdyosu: hazır bir modele ince ayar
 
-Üst bardaki **🧩 LoRA stüdyosu** (`/lora.html`) Hugging Face'ten önceden eğitilmiş gerçek bir dil modeli indirir ve ona kendi soru-cevaplarınla **LoRA** ince ayarı yapar.
+Soldaki menüdeki **İnce ayar** sayfası (`/lora.html`) Hugging Face'ten önceden eğitilmiş gerçek bir dil modeli indirir ve ona kendi soru-cevaplarınla **LoRA** ince ayarı yapar.
 
 1. **Hazır model** seç: SmolLM2-135M (hızlı), Türkçe GPT-2, Qwen2.5-0.5B/1.5B (Türkçe bilir) ya da `kullanici/model` biçiminde istediğin bir model. Model ilk seferde indirilir, sonra bilgisayarında saklanır.
 2. **r** (yamanın genişliği), **alpha** ve yamanın nereye takılacağını (*dikkat* ya da *tüm katmanlar*) seç.
@@ -139,7 +152,7 @@ Bunu da bil: model sadece veride gördüğü kalıpları bilir. "token nedir" so
 python -m pretrain.export_hf --run runs/tr25m-sft
 ```
 
-**🎓 Öğretmen paneli.** LoRA stüdyosunun altındaki panel, OpenAI uyumlu bir API'deki büyük bir modeli (varsayılan: EVREN LLM API) öğretmen olarak kullanır:
+**🎓 Öğretmen.** Soldaki menüdeki **Öğretmen** sayfası (`/ogretmen.html`), OpenAI uyumlu bir API'deki büyük bir modeli (varsayılan: EVREN LLM API) öğretmen olarak kullanır:
 
 1. **Bağlan:** API anahtarını gir. Anahtar sadece bellekte tutulur. Her seferinde girmemek için kai'yi `EVREN_LLM_KEY=evren_llm_… .venv/bin/python server.py` ile başlat. İlk kullanımda API'nin şartlarını okuyup kabul edersin.
 2. **Üret:** Konu (ve istersen kaynak metin) ver. Öğretmen soru-cevaplar üretir ve veri kutusuna koyar. Bir kısmı (varsayılan %20) eğitime hiç girmeyen sınav seti olarak ayrılır.
@@ -147,7 +160,7 @@ python -m pretrain.export_hf --run runs/tr25m-sft
 
 Panel kullanılan token'ı ve tahmini krediyi gösterir. Düşünme modu kapalı çağrıldığı için 150 soru-cevap kabaca 0,2 CR tutar (hafta içi 09–18 arası 2 katı).
 
-**📚 Toplu veri.** Panelin 3. bölümü binlerce konuluk bir SFT verisi hazırlar:
+**📚 Toplu veri.** Öğretmen sayfasının 4. bölümü binlerce konuluk bir SFT verisi hazırlar:
 
 1. **Konu başlıklarını üret:** Öğretmen 50 ana kategoriyi (coğrafya, tarih, fizik, sağlık, mutfak, deyimler…) istediğin sayıda konu başlığına böler. 10 bin başlık birkaç CR tutar.
 2. **Soru-cevap üret:** Her başlık için birkaç soru-cevap yazılır. 4 istek aynı anda gider; ilerleme çubuğu, kalan süre, konu başına maliyet ve kalan konular için tahmini kredi ekranda görünür.
@@ -249,7 +262,7 @@ Belleğin yetmezse `--batch` değerini düşür, `--accum` değerini aynı orand
 
 ## Modelleri saklamak
 
-Açık model her eğitimden ve her öğretmeden sonra `checkpoints/<isim>.pt` dosyasına otomatik kaydedilir. Sunucuyu kapatıp açınca son açık model yüklenir. Üst bardaki **model** butonu **Modeller** penceresini açar:
+Açık model her eğitimden ve her öğretmeden sonra `checkpoints/<isim>.pt` dosyasına otomatik kaydedilir. Sunucuyu kapatıp açınca son açık model yüklenir. Laboratuvar sayfasının sağ üstündeki **model** butonu **Modeller** penceresini açar:
 
 - **Farklı kaydet / Yeni boş model / Aç / Sil**
 - **İndir / .pt yükle**: modeli dosya olarak taşı
@@ -267,6 +280,8 @@ Açık model her eğitimden ve her öğretmeden sonra `checkpoints/<isim>.pt` do
 | `hf_lora.py` | LoRA stüdyosu: Hugging Face modeli yükleme, LoRA ince ayarı, önce/sonra karşılaştırma |
 | `chat_hub.py`, `static/terminal.*` | Sohbet terminali: yerel, Hugging Face ve API modellerine tek ekrandan bağlanma |
 | `static/tour-notes.js` | Sunumdaki gündelik hayat örnekleri, somut sayılar ve olası sorular |
+| `static/shell.js` | Bütün sayfalardaki sol menü |
+| `static/ogretmen.html`, `static/common.js` | Öğretmen sayfası |
 | `teacher.py`, `static/teacher.js` | Öğretmen paneli: büyük bir modelle soru-cevap üretme ve kai'yi sınama |
 | `teacher_bulk.py` | Öğretmenle toplu veri: binlerce konu başlığı ve her biri için soru-cevap |
 | `pretrain/export_hf.py` | Türkçe modeli Hugging Face Llama biçimine çevirir (LoRA stüdyosu ve başka araçlar için) |
