@@ -28,7 +28,7 @@ Tarayıcıda aç: http://127.0.0.1:5000
 
 ## Uygulamanın düzeni
 
-Bütün sayfalar soldaki menüden açılır:
+Bütün sayfalar soldaki menüden açılır. Menünün altındaki düğmeyle menü simgelere daralır (seçim hatırlanır). Laboratuvar'daki **Nereden başlamalı?** kartı üç adımı özetler; ✕ ile kapatılır.
 
 | Menü | Sayfa | Ne için |
 |---|---|---|

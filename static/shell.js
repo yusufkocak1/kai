@@ -6,6 +6,7 @@
     ogretmen: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/>',
     sohbet: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>',
     sunum: '<path d="M8 5v14l11-7z"/>',
+    fold: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 10l-2 2 2 2"/>',
   };
   const NAV = [
     ["Öğren", [["lab", "/", "Laboratuvar", "mini GPT'yi canlı eğit"]]],
@@ -30,5 +31,23 @@
     <div class="nav-spacer"></div>
     ${page === "lab"
       ? `<button class="nav-item nav-cta" id="tourBtn" title="Sunum modunu başlat">${icon("sunum")}<span><b>Sunum</b><small>adım adım anlat</small></span></button>`
-      : `<a class="nav-item nav-cta" href="/?sunum=1" title="Sunum modunu başlat">${icon("sunum")}<span><b>Sunum</b><small>adım adım anlat</small></span></a>`}`;
+      : `<a class="nav-item nav-cta" href="/?sunum=1" title="Sunum modunu başlat">${icon("sunum")}<span><b>Sunum</b><small>adım adım anlat</small></span></a>`}
+    <button class="nav-item nav-fold" id="navFold">${icon("fold")}<span><b>Menüyü daralt</b></span></button>`;
+  const app = nav.parentElement, saved = localStorage.getItem("kai.navSmall");
+  const setSmall = (on) => {
+    app.classList.toggle("nav-small", on);
+    document.getElementById("navFold").title = on ? "Menüyü genişlet" : "Menüyü daralt";
+  };
+  setSmall(saved === null ? innerWidth < 1180 : saved === "1");
+  document.getElementById("navFold").onclick = () => {
+    const on = !app.classList.contains("nav-small");
+    setSmall(on);
+    localStorage.setItem("kai.navSmall", on ? "1" : "0");
+    setTimeout(() => dispatchEvent(new Event("resize")), 220);
+  };
 })();
+document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("[data-dismiss]").forEach((b) => {
+  const key = "kai.hide." + b.dataset.dismiss, box = document.getElementById(b.dataset.dismiss);
+  if (localStorage.getItem(key)) box.hidden = true;
+  b.onclick = () => { box.hidden = true; localStorage.setItem(key, "1"); };
+}));

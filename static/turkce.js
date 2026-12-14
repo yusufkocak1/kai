@@ -48,8 +48,7 @@ function setPill() {
   $("newerNote").hidden = !(st.loaded && st.newer);
   $("newerNote").innerHTML = `Eğitim ilerledi, daha yeni bir kayıt var. <button class="ghost small" id="reloadBtn">Son kaydı yükle</button>`;
   if (st.loaded && st.newer) $("reloadBtn").onclick = () => openRun(st.run);
-  $("modeSeg").querySelector('[data-v="chat"]').disabled = !(st.loaded && st.chat);
-  if (st.loaded && !st.chat && S.mode === "chat") setMode("text");
+  if (st.loaded && (S.mode === "chat") !== !!st.chat) setMode(st.chat ? "chat" : "text");
 }
 
 function renderRuns() {
@@ -162,7 +161,7 @@ async function openRun(run) {
   try {
     S.state = await api("/api/tr/load", { run });
     $("runsMsg").textContent = "";
-    if (S.state.chat) setMode("chat");
+    setMode(S.state.chat ? "chat" : "text");
     setPill();
     renderRuns();
     refreshNext();
@@ -175,7 +174,9 @@ async function openRun(run) {
 
 function setMode(mode) {
   S.mode = mode;
-  $("modeSeg").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === mode));
+  $("modeInfo").textContent = mode === "chat"
+    ? "Bu model soru-cevapla eğitilmiş (SFT): bir soru yaz, cevabı kelime kelime nasıl seçtiğini gör."
+    : "Bir başlangıç yaz, model kelime kelime devam etsin.";
   $("prompt").placeholder = mode === "chat" ? "bir soru sor… (örn. Türkiye'nin başkenti neresidir?)" : "bir başlangıç yaz… (örn. İstanbul'da bir gün)";
   refreshNext();
 }
@@ -234,7 +235,6 @@ function tokenize() {
 
 bindSlider("temp", "tempVal", (v) => (+v).toFixed(1));
 bindSlider("topk", "topkVal", (v) => v);
-$("modeSeg").querySelectorAll("button").forEach((b) => (b.onclick = () => setMode(b.dataset.v)));
 $("genBtn").onclick = generate;
 $("prompt").addEventListener("keydown", (e) => { if (e.key === "Enter") generate(); });
 $("prompt").addEventListener("input", refreshNext);
