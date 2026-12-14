@@ -4,3 +4,4 @@ checkpoints/
 lora/
 data_tr/
 runs/
+data_teacher/

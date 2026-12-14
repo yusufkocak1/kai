@@ -57,7 +57,19 @@ def kai_pairs():
             yield lines[0][3:], lines[1][3:]
 
 
-SOURCES = {"alpaca": alpaca_pairs, "merve": merve_pairs, "kai": kai_pairs}
+def teacher_pairs():
+    path = ROOT / "data_teacher" / "pairs.jsonl"
+    if not path.exists():
+        sys.exit("data_teacher/pairs.jsonl yok. Önce LoRA stüdyosundaki öğretmen panelinden toplu veri üret.")
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        yield r["q"], r["a"]
+
+
+SOURCES = {"alpaca": alpaca_pairs, "merve": merve_pairs, "kai": kai_pairs, "teacher": teacher_pairs}
 
 
 def load_tokenizer(base_tok_path):

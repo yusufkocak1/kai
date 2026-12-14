@@ -147,6 +147,18 @@ python -m pretrain.export_hf --run runs/tr25m-sft
 
 Panel kullanılan token'ı ve tahmini krediyi gösterir. Düşünme modu kapalı çağrıldığı için 150 soru-cevap kabaca 0,2 CR tutar (hafta içi 09–18 arası 2 katı).
 
+**📚 Toplu veri.** Panelin 3. bölümü binlerce konuluk bir SFT verisi hazırlar:
+
+1. **Konu başlıklarını üret:** Öğretmen 50 ana kategoriyi (coğrafya, tarih, fizik, sağlık, mutfak, deyimler…) istediğin sayıda konu başlığına böler. 10 bin başlık birkaç CR tutar.
+2. **Soru-cevap üret:** Her başlık için birkaç soru-cevap yazılır. 4 istek aynı anda gider; ilerleme çubuğu, kalan süre, konu başına maliyet ve kalan konular için tahmini kredi ekranda görünür.
+3. Bütçe dolunca iş kendiliğinden durur. Durdurup tekrar başlatınca kaldığı yerden devam eder. İstersen hafta içi 09–18 arasında (kredi 2 kat) bekler.
+
+Her şey `data_teacher/` altına yazılır (`topics.jsonl`, `pairs.jsonl`). Bu veriyle Türkçe modele SFT:
+
+```bash
+.venv/bin/python pretrain/sft.py --base runs/tr50m --out runs/tr50m-sft2 --sources teacher,kai
+```
+
 **Yamayı modele gömmek.** Adaptörler kartındaki **Göm ve kaydet**, yamayı asıl ağırlıklara ekleyip (W + B·A) `runs/<yeni-isim>/` altına tek bir model olarak kaydeder. Bu model Türkçe model stüdyosunda açılır, üstüne yeni bir yama da yapılabilir. **Asıl modelin üstüne yaz** seçilirse eski hali `ckpt.before-lora.pt` olarak saklanır; o modele bağlı eski yamalar artık doğru çalışmaz.
 
 Küçük modellerde son normalizasyon katmanı da yamaya eklenir. Bu katman donukken model cevabından tam emin olamaz. Mac'te stüdyo Apple GPU'yu (MPS) kullanır.
@@ -256,6 +268,7 @@ Açık model her eğitimden ve her öğretmeden sonra `checkpoints/<isim>.pt` do
 | `chat_hub.py`, `static/terminal.*` | Sohbet terminali: yerel, Hugging Face ve API modellerine tek ekrandan bağlanma |
 | `static/tour-notes.js` | Sunumdaki gündelik hayat örnekleri, somut sayılar ve olası sorular |
 | `teacher.py`, `static/teacher.js` | Öğretmen paneli: büyük bir modelle soru-cevap üretme ve kai'yi sınama |
+| `teacher_bulk.py` | Öğretmenle toplu veri: binlerce konu başlığı ve her biri için soru-cevap |
 | `pretrain/export_hf.py` | Türkçe modeli Hugging Face Llama biçimine çevirir (LoRA stüdyosu ve başka araçlar için) |
 | `static/` | Arayüz ve canlı ağ görselleştirmesi |
 | `tools/make_dataset.py` | ~100 bin soru-cevaplık hazır veriyi kurallarla üretir (`data/kai_100k.txt`) |

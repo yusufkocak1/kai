@@ -14,6 +14,7 @@ import hf_lora
 import pretrain_studio
 import teacher
 import chat_hub
+import teacher_bulk
 from model import GPT, GPTConfig
 from tokenizer import Tokenizer
 
@@ -31,6 +32,7 @@ app.register_blueprint(hf_lora.bp)
 app.register_blueprint(pretrain_studio.bp)
 app.register_blueprint(teacher.bp)
 app.register_blueprint(chat_hub.bp)
+app.register_blueprint(teacher_bulk.bp)
 
 
 class Engine:

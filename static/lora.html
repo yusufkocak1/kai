@@ -130,6 +130,7 @@
         <input id="teacherUrl" placeholder="API adresi" value="https://evren-llmapi.ssyz.org.tr/v1">
         <p class="hint">OpenAI uyumlu başka bir adres de olur. Anahtar sadece kai çalışırken bellekte tutulur, diske yazılmaz. Her seferinde girmemek için kai'yi terminalde <code>EVREN_LLM_KEY=evren_llm_… .venv/bin/python server.py</code> ile başlatabilirsin.</p>
       </details>
+      <div class="bulk-progress" id="teacherProgress" hidden><div class="progress big"><div id="teacherBar"></div></div><b id="teacherPct">0%</b></div>
       <div id="teacherMsg" class="msg info"></div>
       <div id="teacherTerms" class="teacher-terms" hidden>
         <div class="msg">Bu API ilk kullanımdan önce kullanım şartlarının kabul edilmesini istiyor.</div>
@@ -147,9 +148,23 @@
         <h3 class="mt">2. kai'yi sına</h3>
         <p class="hint">kai her soruya cevap verir (sıcaklık 0), öğretmen doğru cevapla karşılaştırıp puanlar. Eğitimden önce ve sonra bir kez çalıştır.</p>
         <div class="row"><button id="teacherExam">kai'yi sına</button><span class="muted small" id="teacherExamInfo"></span></div>
-        <div class="progress"><div id="teacherBar"></div></div>
         <div id="teacherScores" class="teacher-scores"></div>
         <details id="teacherDetails" hidden><summary>Soru soru sonuçlar</summary><div id="teacherResults" class="teacher-results"></div></details>
+        <h3 class="mt">3. Toplu veri: binlerce konu</h3>
+        <p class="hint">Öğretmen önce 50 ana kategoriyi binlerce konu başlığına böler, sonra her konu için soru-cevap yazar. Her şey <code>data_teacher/</code> klasörüne kaydedilir; durdurup sonra kaldığı yerden devam edebilirsin. Bitince bu veriyle Türkçe modele SFT yapılır.</p>
+        <div class="slider-row"><label>Konu başlığı sayısı <b id="bulkTargetVal"></b></label><input type="range" id="bulkTarget" min="500" max="20000" step="500" value="10000"></div>
+        <div class="slider-row"><label>Konu başına soru-cevap <b id="bulkPerVal"></b></label><input type="range" id="bulkPer" min="3" max="20" step="1" value="10"></div>
+        <div class="row"><span class="muted small">Bu çalışmada en fazla</span><input id="bulkBudget" type="number" min="1" step="1" value="20" style="width:80px"><span class="muted small">CR harca (bütçe dolunca kendisi durur)</span></div>
+        <label class="small muted"><input type="checkbox" id="bulkPeak" checked> Hafta içi 09:00–18:00 arası bekle (o saatlerde kredi 2 kat harcanıyor)</label>
+        <div class="row">
+          <button id="bulkTopics">a) Konu başlıklarını üret</button>
+          <button class="primary" id="bulkPairs">b) Soru-cevap üret</button>
+          <button id="bulkStop" disabled>Durdur</button>
+        </div>
+        <div class="bulk-progress"><div class="progress big"><div id="bulkBar"></div></div><b id="bulkPct">0%</b></div>
+        <div id="bulkMsg" class="msg info">hazır</div>
+        <div id="bulkStats" class="muted small"></div>
+        <details id="bulkSampleBox"><summary>Örneklere bak</summary><div id="bulkSample" class="teacher-results"></div></details>
       </div>
     </section>
   </section>

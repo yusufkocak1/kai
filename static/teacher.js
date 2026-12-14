@@ -25,7 +25,10 @@ function renderTeacher(st) {
   const running = job.status === "running";
   $("teacherGenerate").disabled = running;
   $("teacherExam").disabled = running;
-  $("teacherBar").style.width = running && job.total ? `${(100 * job.done) / job.total}%` : "0";
+  const pct = running && job.total ? (100 * job.done) / job.total : 0;
+  $("teacherProgress").hidden = !running;
+  $("teacherBar").style.width = `${pct}%`;
+  $("teacherPct").textContent = `${pct.toFixed(0)}%`;
   if (running) teacherMsg(job.message || "çalışıyor…");
   else if (job.status === "error") teacherMsg(job.message, false);
   return running;
@@ -149,3 +152,63 @@ api("/api/teacher/state").then((st) => {
   if (st.has_key && !st.connected) teacherConnect();
   if (st.job && st.job.status === "running") teacherPoll();
 });
+
+const BS = { polling: false };
+
+function duration(sec) {
+  if (!sec) return "";
+  const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
+  return h ? `${h} sa ${m} dk` : `${m} dk`;
+}
+
+function renderBulk(st) {
+  const job = st.job || {};
+  const running = job.status === "running";
+  const pct = job.total ? (100 * job.done) / job.total : st.topics ? (100 * st.done) / st.topics : 0;
+  $("bulkBar").style.width = `${pct}%`;
+  $("bulkPct").textContent = `${pct.toFixed(1)}%`;
+  $("bulkTopics").disabled = $("bulkPairs").disabled = running;
+  $("bulkStop").disabled = !running;
+  $("bulkMsg").className = "msg" + (job.status === "error" ? "" : " info");
+  $("bulkMsg").textContent = job.message || (st.topics ? `${fmt(st.topics)} konu başlığı var · ${fmt(st.done)} tanesi işlendi · ${fmt(st.pairs)} soru-cevap` : "Henüz konu başlığı yok. Önce (a) ile başlıkları üret.");
+  const parts = [`toplam harcanan ~${st.spent} CR`, `${fmt(st.tokens)} token`];
+  if (job.cost_per_topic) parts.push(`konu başına ~${job.cost_per_topic} CR`, `kalan konular için tahmini ~${job.projected} CR`);
+  if (running && job.eta) parts.push(`kalan süre ~${duration(job.eta)}`);
+  if (st.peak) parts.push("şu an yoğun saat (kredi ×2)");
+  $("bulkStats").textContent = parts.join(" · ");
+  return running;
+}
+
+async function bulkPoll() {
+  if (BS.polling) return;
+  BS.polling = true;
+  try {
+    while (renderBulk(await api("/api/teacher/bulk/state"))) await new Promise((r) => setTimeout(r, 1500));
+  } finally {
+    BS.polling = false;
+  }
+}
+
+async function bulkStart(kind) {
+  localStorage.setItem("kai.teacherModel", $("teacherModel").value);
+  const body = { model: $("teacherModel").value, target: +$("bulkTarget").value, per_topic: +$("bulkPer").value,
+    budget: +$("bulkBudget").value, wait_peak: $("bulkPeak").checked, workers: 4 };
+  try {
+    await api(`/api/teacher/bulk/${kind}`, body);
+    bulkPoll();
+  } catch (e) { $("bulkMsg").className = "msg"; $("bulkMsg").textContent = e.message; }
+}
+
+async function bulkSample() {
+  const s = await api("/api/teacher/bulk/sample");
+  $("bulkSample").innerHTML = (s.topics.length ? `<div class="row-item"><b>Örnek konular:</b> ${s.topics.map(escapeHtml).join(" · ")}</div>` : "") +
+    s.pairs.map((p) => `<div class="row-item"><span class="muted">${escapeHtml(p.topic)}</span><br><b>S:</b> ${escapeHtml(p.q)}<br><b>C:</b> ${escapeHtml(p.a)}</div>`).join("");
+}
+
+bindSlider("bulkTarget", "bulkTargetVal", (v) => fmt(+v));
+bindSlider("bulkPer", "bulkPerVal", (v) => v);
+$("bulkTopics").onclick = () => bulkStart("topics");
+$("bulkPairs").onclick = () => bulkStart("pairs");
+$("bulkStop").onclick = () => api("/api/teacher/bulk/stop", {});
+$("bulkSampleBox").addEventListener("toggle", (e) => e.target.open && bulkSample());
+bulkPoll();

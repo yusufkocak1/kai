@@ -386,3 +386,8 @@ h3.mt { margin-top: 16px; margin-bottom: 8px; }
 .tour-table { width: 100%; border-collapse: collapse; font-size: .88em; margin: 0 0 .6em; }
 .tour-table th, .tour-table td { border-bottom: 1px solid var(--border); padding: 3px 5px; text-align: left; }
 .tour-table th { color: var(--muted); font-weight: 600; }
+.bulk-progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.bulk-progress .progress { flex: 1; margin: 0; }
+.progress.big { height: 12px; }
+.bulk-progress b { font-family: var(--mono); min-width: 52px; text-align: right; }
+.bulk-progress[hidden] { display: none; }
