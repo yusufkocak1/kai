@@ -130,6 +130,7 @@
         <input id="teacherUrl" placeholder="API adresi" value="https://evren-llmapi.ssyz.org.tr/v1">
         <p class="hint">OpenAI uyumlu başka bir adres de olur. Anahtar sadece kai çalışırken bellekte tutulur, diske yazılmaz. Her seferinde girmemek için kai'yi terminalde <code>EVREN_LLM_KEY=evren_llm_… .venv/bin/python server.py</code> ile başlatabilirsin.</p>
       </details>
+      <div id="teacherMsg" class="msg info"></div>
       <div id="teacherTerms" class="teacher-terms" hidden>
         <div class="msg">Bu API ilk kullanımdan önce kullanım şartlarının kabul edilmesini istiyor.</div>
         <details><summary>Şartları oku</summary><pre id="teacherTermsText" class="terms-text">yükleniyor…</pre></details>
@@ -147,7 +148,6 @@
         <p class="hint">kai her soruya cevap verir (sıcaklık 0), öğretmen doğru cevapla karşılaştırıp puanlar. Eğitimden önce ve sonra bir kez çalıştır.</p>
         <div class="row"><button id="teacherExam">kai'yi sına</button><span class="muted small" id="teacherExamInfo"></span></div>
         <div class="progress"><div id="teacherBar"></div></div>
-        <div id="teacherMsg" class="msg info"></div>
         <div id="teacherScores" class="teacher-scores"></div>
         <details id="teacherDetails" hidden><summary>Soru soru sonuçlar</summary><div id="teacherResults" class="teacher-results"></div></details>
       </div>

@@ -187,13 +187,11 @@ class HFModel:
 
 
 def api_request(api, path, body=None, timeout=600):
-    headers = {"Content-Type": "application/json"}
-    if api.get("key"):
-        headers["Authorization"] = f"Bearer {api['key']}"
-    req = urllib.request.Request(api["base_url"].rstrip("/") + path, headers=headers, method="POST" if body is not None else "GET",
+    req = urllib.request.Request(api["base_url"].rstrip("/") + path, headers=teacher.auth_headers(api.get("key")),
+                                 method="POST" if body is not None else "GET",
                                  data=None if body is None else json.dumps(body).encode())
     try:
-        return urllib.request.urlopen(req, timeout=timeout)
+        return teacher.open_url(req, timeout)
     except urllib.error.HTTPError as e:
         raise RuntimeError(teacher.explain(e.code, e.read()))
     except urllib.error.URLError as e:

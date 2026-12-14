@@ -2,6 +2,7 @@
 question-answer data for a topic and grades kai's answers."""
 import json
 import os
+import ssl
 import random
 import re
 import threading
@@ -20,14 +21,38 @@ bp = Blueprint("teacher", __name__)
 
 
 class TeacherError(Exception):
-    pass
+    def __init__(self, message, code=None):
+        super().__init__(message)
+        self.code = code
+
+
+def ssl_context():
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
+SSL = ssl_context()
+
+
+def auth_headers(key):
+    headers = {"Content-Type": "application/json", "User-Agent": "kai/1.0"}
+    if key:
+        headers.update({"Authorization": f"Bearer {key}", "X-API-Key": key})
+    return headers
+
+
+def open_url(req, timeout):
+    return urllib.request.urlopen(req, timeout=timeout, context=SSL)
 
 
 class Teacher:
     def __init__(self):
         self.key = os.environ.get("EVREN_LLM_KEY", "")
         self.base_url = os.environ.get("EVREN_LLM_URL", DEFAULT_URL)
-        self.models, self.terms = [], None
+        self.models, self.terms, self.connected = [], None, False
         self.remaining, self.spent, self.tokens = None, 0.0, 0
         self.job = {"status": "idle"}
         self.lock = threading.Lock()
@@ -85,17 +110,24 @@ def call(method, path, body=None, timeout=600):
         raise TeacherError("Önce API anahtarını girip bağlan.")
     req = urllib.request.Request(T.base_url.rstrip("/") + path, method=method,
                                  data=None if body is None else json.dumps(body).encode(),
-                                 headers={"Authorization": f"Bearer {T.key}", "Content-Type": "application/json"})
+                                 headers=auth_headers(T.key))
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with open_url(req, timeout) as r:
             remaining = r.headers.get("x-evren-daily-remaining-tokens")
             if remaining and remaining.isdigit():
                 T.remaining = int(remaining)
             return json.loads(r.read() or b"{}"), r.headers
     except urllib.error.HTTPError as e:
-        raise TeacherError(explain(e.code, e.read()))
+        body = e.read()
+        print(f"[öğretmen] {method} {path} → HTTP {e.code}: {body[:300].decode('utf-8', 'ignore')}", flush=True)
+        raise TeacherError(explain(e.code, body), e.code)
     except urllib.error.URLError as e:
-        raise TeacherError(f"Bağlanılamadı: {e.reason}")
+        print(f"[öğretmen] {method} {path} → bağlantı hatası: {e.reason}", flush=True)
+        reason = str(e.reason)
+        if "CERTIFICATE_VERIFY_FAILED" in reason:
+            raise TeacherError("Güvenli bağlantı kurulamadı (sertifika doğrulanamadı). Terminalde şunu çalıştır: "
+                               ".venv/bin/pip install --upgrade certifi  ve kai'yi yeniden başlat.")
+        raise TeacherError(f"Bağlanılamadı: {reason}")
 
 
 def price_of(model_id):
@@ -222,25 +254,32 @@ def connect():
     body = request.json or {}
     T.key = body.get("key", "").strip() or T.key
     T.base_url = body.get("base_url", "").strip() or T.base_url
+    T.connected = False
     try:
-        data, _ = call("GET", "/models")
-        T.models = []
-        for m in data.get("data", []):
-            if m.get("task", "chat") != "chat":
-                continue
-            pr = m.get("pricing") or {}
-            T.models.append({"id": m["id"], "price_in": pr.get("prompt_token_price") or 0.0,
-                             "price_out": pr.get("completion_token_price") or 0.0,
-                             "peak": bool((pr.get("peak") or {}).get("active_now"))})
         T.terms = call("GET", "/terms/status")[0]
-        try:
-            quota = call("GET", "/quota")[0]
-            T.remaining = quota.get("remaining_tokens", quota.get("remaining", T.remaining))
-        except TeacherError:
-            pass
+        T.connected = True
+        load_models()
     except TeacherError as e:
-        return jsonify(error=str(e)), 400
+        if not (T.connected and e.code == 403):
+            return jsonify(error=str(e)), 400
     return jsonify(state_dict())
+
+
+def load_models():
+    data, _ = call("GET", "/models")
+    T.models = []
+    for m in data.get("data", []):
+        if m.get("task", "chat") != "chat":
+            continue
+        pr = m.get("pricing") or {}
+        T.models.append({"id": m["id"], "price_in": pr.get("prompt_token_price") or 0.0,
+                         "price_out": pr.get("completion_token_price") or 0.0,
+                         "peak": bool((pr.get("peak") or {}).get("active_now"))})
+    try:
+        quota = call("GET", "/quota")[0]
+        T.remaining = quota.get("remaining_tokens", quota.get("remaining", T.remaining))
+    except TeacherError:
+        pass
 
 
 @bp.get("/api/teacher/terms")
@@ -256,6 +295,7 @@ def terms_accept():
     try:
         call("POST", "/terms/accept", {"version": int(request.json.get("version", 1))})
         T.terms = call("GET", "/terms/status")[0]
+        load_models()
     except TeacherError as e:
         return jsonify(error=str(e)), 400
     return jsonify(state_dict())
@@ -263,7 +303,7 @@ def terms_accept():
 
 def state_dict():
     with T.lock:
-        return {"connected": bool(T.models), "has_key": bool(T.key), "base_url": T.base_url, "models": T.models,
+        return {"connected": T.connected, "has_key": bool(T.key), "base_url": T.base_url, "models": T.models,
                 "terms": T.terms, "remaining": T.remaining, "spent": round(T.spent, 4), "tokens": T.tokens,
                 "job": T.job}
 
