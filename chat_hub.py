@@ -53,6 +53,21 @@ def local_runs():
     return items
 
 
+def shared_api():
+    T = teacher.T
+    if not (T.connected and T.models):
+        return None, None
+    name = "evren" if T.base_url.rstrip("/") == teacher.DEFAULT_URL else "ogretmen"
+    return name, {"base_url": T.base_url, "key": T.key, "models": [m["id"] for m in T.models]}
+
+
+def find_api(name):
+    if name in H.apis:
+        return H.apis[name]
+    shared_name, api = shared_api()
+    return api if name == shared_name else None
+
+
 def available():
     items = local_runs()
     if hf_lora.S.model is not None:
@@ -63,6 +78,11 @@ def available():
     for name, api in H.apis.items():
         for m in api["models"]:
             items.append({"id": f"api:{name}:{m}", "label": f"{name}/{m}", "kind": "api", "detail": f"API · {api['base_url']}"})
+    shared_name, api = shared_api()
+    if api and shared_name not in H.apis:
+        for m in api["models"]:
+            items.append({"id": f"api:{shared_name}:{m}", "label": f"{shared_name}/{m}", "kind": "api", "shared": True,
+                          "detail": "Öğretmen sayfasındaki bağlantı"})
     return items
 
 
@@ -259,7 +279,7 @@ def events(body, stop):
     kind = model_id.split(":", 1)[0]
     if kind == "api":
         _, name, model = model_id.split(":", 2)
-        api = H.apis.get(name)
+        api = find_api(name)
         if not api:
             raise RuntimeError(f"'{name}' bağlantısı yok. /connect ile yeniden bağlan.")
         yield from api_stream(api, model, messages, system, temperature, max_tokens, top_p, stop, thinking)
@@ -321,6 +341,8 @@ def connect():
     if not api["models"]:
         return jsonify(error="Bağlandı ama sohbet modeli bulunamadı."), 400
     H.apis[name] = api
+    if key and not teacher.T.connected and (name == "evren" or base_url.rstrip("/") == teacher.T.base_url.rstrip("/")):
+        teacher.T.key, teacher.T.base_url = key, base_url
     return jsonify(models=available(), connected=name, count=len(api["models"]))
 
 

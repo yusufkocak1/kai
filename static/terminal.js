@@ -213,7 +213,7 @@ function showMenu(pickFor) {
     if (!groups[k]) continue;
     html += `<div class="group">${KIND[k]}</div>`;
     for (const m of groups[k]) {
-      const conn = k === "api" ? m.id.split(":")[1] : k === "hf" ? m.label : null;
+      const conn = m.shared ? null : k === "api" ? m.id.split(":")[1] : k === "hf" ? m.label : null;
       html += `<div class="opt${m.id === S[pickFor] ? " on" : ""}" data-id="${esc(m.id)}"><span class="k">${esc(m.label)}</span><span class="d">${esc(m.detail)}</span>${conn ? `<span class="x" data-x="${esc(conn)}" title="bağlantıyı kaldır">✕</span>` : ""}</div>`;
     }
   }
@@ -274,10 +274,12 @@ function applyPreset() {
   $("cUrl").value = S.presets[p] || "";
   $("cKey").value = "";
   $("cNote").textContent = p === "evren" && S.teacherKey
-    ? "Öğretmen panelinde girdiğin EVREN anahtarı kullanılacak; boş bırakabilirsin."
+    ? "Öğretmen sayfasında girdiğin anahtar kullanılacak; boş bırakabilirsin. Öğretmene bağlıysan EVREN modelleri zaten listede."
     : p === "ollama" || p === "lmstudio"
       ? "Önce o program açık olmalı ve bir model yüklenmiş olmalı. Anahtar gerekmez."
-      : "Anahtar sadece kai çalışırken bellekte durur; diske ve tarayıcıya yazılmaz.";
+      : p === "evren"
+        ? "Buradan bağlanınca Öğretmen sayfası da aynı anahtarı kullanır. Anahtar sadece kai çalışırken bellekte durur."
+        : "Anahtar sadece kai çalışırken bellekte durur; diske ve tarayıcıya yazılmaz.";
 }
 
 async function doConnect(e) {
