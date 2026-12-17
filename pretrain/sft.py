@@ -234,6 +234,9 @@ def main():
             step += 1
             if device == "mps":
                 torch.mps.empty_cache()
+            if (out / "STOP").exists():
+                (out / "STOP").unlink(missing_ok=True)
+                raise KeyboardInterrupt
 
             if step % 10 == 0 or step == 1:
                 now = time.time()

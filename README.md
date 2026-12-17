@@ -6,16 +6,18 @@ Sıfırdan yazılmış, küçük ama **gerçek** bir GPT. Kendi verinle eğitirs
 
 ## Kurulum
 
-### Windows: tıkla çalıştır
+### Tıkla çalıştır (Windows ve Mac)
 
-1. Repoyu indir: *Code → Download ZIP*, sonra ZIP'i bir klasöre çıkar.
-2. **`kai-baslat.bat`** dosyasına çift tıkla.
+1. Repoyu indir: *Code → Download ZIP*, sonra ZIP'i bir klasöre çıkar (ya da `git clone`).
+2. Çift tıkla:
+   - Windows: **`Baslat-Windows.bat`**
+   - Mac: **`Baslat-Mac.command`** (ilk açılışta macOS "geliştiricisi doğrulanamadı" derse: sağ tık → *Aç*)
 
-Python kurulu değilse bat dosyası Python 3.12'yi kendisi indirip yalnızca o kullanıcı için kurar. Yönetici izni gerekmez.
+Uygun Python (3.10–3.13) yoksa başlatıcı Python 3.12'yi kendisi kurar; yönetici izni gerekmez. İlk çalıştırmada paketler (PyTorch, Flask…) kurulur, birkaç dakika sürebilir. Sonraki açılışlar hızlıdır. Tarayıcı kendiliğinden açılır. Kapatmak için siyah pencereyi kapat.
 
-İlk çalıştırmada gerekli paketler (PyTorch, Flask…) kurulur; bu birkaç dakika sürebilir. Sonraki açılışlar hızlıdır. Tarayıcı kendiliğinden açılır. Kapatmak için siyah pencereyi kapat.
+Bundan sonrası arayüzde: Türkçe model eğitmek de dahil hiçbir şey için komut yazman gerekmez.
 
-### Mac / Linux
+### Elle (Linux ya da komut satırı)
 
 ```bash
 python -m venv .venv
@@ -184,7 +186,7 @@ Ekranda canlı olarak şunlar görünür:
 **Donanım:**
 - **CPU:** 135M'lik model adım başına yaklaşık 1–3 sn sürer.
 - **NVIDIA GPU:** çok daha hızlıdır. Uygulama GPU'yu kendiliğinden kullanır (bf16).
-  - `kai-baslat.bat` NVIDIA kart bulursa GPU destekli PyTorch'u (CUDA 12.8) kendisi kurar.
+  - `Baslat-Windows.bat` NVIDIA kart bulursa GPU destekli PyTorch'u (CUDA 12.8) kendisi kurar.
   - Elle kurmak için: `pip install torch --index-url https://download.pytorch.org/whl/cu128`
   - 12 GB'lık bir kartta (ör. RTX 5070) 0,5–3 milyar parametreli modeller rahat sığar.
 
@@ -192,7 +194,7 @@ Ekranda canlı olarak şunlar görünür:
 
 `pretrain/` klasörü, kai'nin model kodunu gerçek ölçekte kullanır. Amaç: kendi Türkçe tokenizer'ı olan ve internetteki Türkçe metinlerle sıfırdan eğitilen bir GPT. Bu, 0,5 milyar parametreli bir Türkçe modele giden yolun ilk basamağı.
 
-**Windows'ta tek tık:** `turkce-egit.bat`. Önce veriyi hazırlar (600M token), sonra 25M parametreli modeli eğitir. Yarıda kapatırsan tekrar çalıştır, kaldığı yerden devam eder.
+**Arayüzden:** *Türkçe model* sayfasındaki **Eğit** kartında boyutu seç (25M, 50M, 100M, 250M, 500M) ve *Eğitimi başlat*'a bas. Sırasıyla veri hazırlanır (gerekenden azsa eksik kısım indirilir), ön eğitim yapılır, sonra SFT ile soru-cevap öğretilir. Kart; her boyut için gereken veriyi, diski ve bu cihazdaki tahmini süreyi gösterir. Eğitim sürerken çıktı ve ilerleme çubuğu kartta görünür. **Durdur** son adımı kaydeder; tekrar başlatınca kaldığı yerden sürer. Eğitim sürerken bilgisayar uyku moduna geçmez.
 
 Elle çalıştırmak için:
 
@@ -224,16 +226,17 @@ python pretrain/sample.py --run runs/tr25m --prompt "İstanbul'da bir gün"
 | `25m` | 25M | 512 | 500M | ~1 saat |
 | `50m` | 50M | 512 | 1B | ~4 saat |
 | `100m` | 100M | 1024 | 2B | ~1 gün |
+| `250m` | 254M | 1024 | 5B | ~4–5 gün (`--checkpointing --batch 4 --accum 32`) |
 | `500m` | 450M | 1024 | 9B | ~2 hafta (`--checkpointing --batch 4 --accum 32`) |
 
-**Mac (Apple M serisi):** `turkce-egit.command` dosyasına Finder'da çift tıkla. Bu dosya Windows'taki bat'ın Mac karşılığı. Python yoksa kurar (Homebrew varsa onunla, yoksa python.org'dan). Eğitim Apple GPU'sunda (MPS) çalışır. İlk açılışta macOS "geliştiricisi doğrulanamadı" derse: dosyaya sağ tıkla → *Aç*.
+**Mac (Apple M serisi):** eğitim Apple GPU'sunda (MPS) çalışır. Büyük boyutlar Mac'te çok uzun sürer; Eğit kartı tahmini süreyi gösterir.
 
 **Başka bilgisayarda devam etmek** (ör. Windows'ta başladın, Mac'te sürdüreceksin): şu iki şeyi kopyala:
 
 - `runs/tr25m/` klasörünü,
 - `data_tr/tokenizer.json` dosyasını.
 
-Sonra yeni bilgisayarda başlatıcıyı çalıştır. Veriyi aynı tokenizer'la yeniden hazırlar ve eğitim kaldığı adımdan sürer. Tokenizer'ı kopyalamazsan yenisi eğitilir ve kayıtlı modelle uyuşmaz.
+Sonra yeni bilgisayarda Eğit kartından aynı boyutu başlat. Veriyi aynı tokenizer'la yeniden hazırlar ve eğitim kaldığı adımdan sürer. Tokenizer'ı kopyalamazsan yenisi eğitilir ve kayıtlı modelle uyuşmaz.
 
 **Türkçe model stüdyosu** (`/turkce.html`, kai'nin üst barındaki *🇹🇷 Türkçe model* düğmesi):
 
@@ -289,9 +292,9 @@ Açık model her eğitimden ve her öğretmeden sonra `checkpoints/<isim>.pt` do
 | `tools/make_dataset.py` | ~100 bin soru-cevaplık hazır veriyi kurallarla üretir (`data/kai_100k.txt`) |
 | `pretrained/` | Repoyla gelen hazır eğitilmiş model; ilk açılışta *Modeller* listesine eklenir |
 | `pretrain/` | Sıfırdan Türkçe ön eğitim: veri + tokenizer (`prepare.py`), eğitim (`train.py`), SFT (`sft.py`), metin üretme ve sohbet (`sample.py`) |
-| `turkce-egit.bat`, `turkce-egit.command` | Türkçe ön eğitimi tek tıkla başlatır (Windows / Mac) |
+| `pretrain_jobs.py` | Arayüzden veri → ön eğitim → SFT zincirini çalıştırır, durdurur |
 | `pretrain_studio.py`, `static/turkce.*` | Türkçe model stüdyosu: eğitimi izleme ve modeli deneme |
-| `kai-baslat.bat` | Windows'ta çift tıklayıp çalıştırma |
+| `Baslat-Windows.bat`, `Baslat-Mac.command` | Çift tıklayıp çalıştırma (Python ve paketleri kendisi kurar) |
 | `mini_llm.py` | Ders 0: numpy ile elle backprop yapılan en basit model (`python mini_llm.py`) |
 
 ## Denemeler

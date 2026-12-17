@@ -23,7 +23,7 @@
   <aside class="sidebar">
     <section class="card">
       <div class="card-head"><span class="num">1</span><h2>Eğitimler</h2></div>
-      <p class="hint"><code>turkce-egit</code> ile eğittiğin modeller <code>runs/</code> klasöründe. Eğitim sürerken de açabilirsin: son kaydedilen adım yüklenir.</p>
+      <p class="hint">Eğittiğin modeller (<code>runs/</code> klasörü). Eğitim sürerken de açabilirsin: son kaydedilen adım yüklenir.</p>
       <div id="runRows" class="model-rows"></div>
       <div id="runsMsg" class="msg"></div>
     </section>
@@ -45,6 +45,25 @@
   </aside>
 
   <section class="workspace">
+    <section class="card" id="trainCard">
+      <div class="card-head"><h2>Eğit</h2><span id="trainDevice" class="muted small"></span></div>
+      <p class="hint">Bir boyut seç ve başlat: Türkçe veri indirilir, model sıfırdan eğitilir, sonra soru-cevap (SFT) öğretilir. İstediğin zaman durdur, tekrar başlatınca kaldığı yerden sürer.</p>
+      <div class="size-grid" id="sizeGrid"></div>
+      <div class="row space mt">
+        <label class="check"><input type="checkbox" id="trainSft" checked> Ardından soru-cevap (SFT) eğitimi <b id="sftSources"></b></label>
+        <span class="row">
+          <button class="ghost" id="trainStop" hidden>Durdur</button>
+          <button class="primary" id="trainStart">Eğitimi başlat</button>
+        </span>
+      </div>
+      <div id="trainMsg" class="msg"></div>
+      <div id="trainLive" hidden>
+        <div class="phase-row" id="phaseRow"></div>
+        <div class="bulk-progress"><div class="progress big"><div id="trainBar"></div></div><b id="trainPct"></b></div>
+        <pre class="train-log" id="trainLog"></pre>
+      </div>
+    </section>
+
     <section class="card">
       <div class="card-head"><h2>Dene</h2><span id="modelInfo" class="muted small"></span></div>
       <div id="newerNote" class="msg info" hidden></div>

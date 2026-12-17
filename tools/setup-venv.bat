@@ -29,11 +29,12 @@ if not errorlevel 1 (
 )
 
 echo Gerekli paketler kontrol ediliyor. Ilk seferde birkac dakika surebilir...
-".venv\Scripts\python.exe" -m pip install -q --disable-pip-version-check --prefer-binary -r requirements.txt
+".venv\Scripts\python.exe" -m pip install -q --disable-pip-version-check --prefer-binary --only-binary=safetensors,tokenizers,hf-xet,pyarrow,numpy -r requirements.txt
 if errorlevel 1 (
     echo.
-    echo Paketler kurulamadi. Internet baglantisini kontrol edin. Sirket aginda iseniz
-    echo pypi.org ve files.pythonhosted.org adresleri engelli olabilir.
+    echo Paketler kurulamadi. Hatanin ayrintisi yukarida.
+    echo Sirket aginda iseniz pypi.org ve files.pythonhosted.org engelli ya da
+    echo pip ayarlarinda ^(pip.ini^) eksik bir ic ayna tanimli olabilir: pip config list
     exit /b 1
 )
 exit /b 0

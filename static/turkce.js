@@ -54,7 +54,7 @@ function setPill() {
 function renderRuns() {
   const box = $("runRows");
   if (!S.runs.length) {
-    box.innerHTML = `<span class="muted small">Henüz eğitim yok. Windows'ta <code>turkce-egit.bat</code>, Mac'te <code>turkce-egit.command</code> ile başlat.</span>`;
+    box.innerHTML = `<span class="muted small">Henüz eğitim yok. Sağdaki <b>Eğit</b> kartından bir boyut seçip başlat.</span>`;
     return;
   }
   box.innerHTML = "";
@@ -243,3 +243,95 @@ window.addEventListener("resize", drawLoss);
 
 refreshRuns().then(() => { if (S.state.loaded) { refreshNext(); tokenize(); } });
 setInterval(refreshRuns, 5000);
+
+const T = { preset: localStorage.getItem("kai.trPreset") || "25m", data: null };
+
+function hours(h) {
+  if (h < 1) return `${Math.max(1, Math.round(h * 60))} dk`;
+  if (h < 48) return `${Math.round(h)} saat`;
+  return `${Math.round(h / 24)} gün`;
+}
+
+function runBadge(p) {
+  if (p.sft && p.sft.done) return `<span class="sz-badge ok">SFT hazır</span>`;
+  if (p.run && p.run.done) return `<span class="sz-badge ok">eğitildi</span>`;
+  if (p.run) return `<span class="sz-badge">%${Math.floor((100 * p.run.step) / p.run.total)} · devam eder</span>`;
+  return "";
+}
+
+function renderTrain() {
+  const d = T.data, job = d.job, busy = job.running;
+  const dev = { cuda: "NVIDIA GPU", mps: "Apple GPU", cpu: "CPU" }[d.device];
+  $("trainDevice").textContent = `cihaz: ${dev} · hazır veri: ${fmt(d.data_tokens)} token`;
+  $("sftSources").textContent = d.teacher ? "(alpaca + kai + öğretmen verisi)" : "(alpaca + kai)";
+  $("sizeGrid").innerHTML = d.presets.map((p) => {
+    const missing = Math.max(0, p.tokens - d.data_tokens);
+    const slow = p.hours > 24 * 7;
+    return `<button class="size-tile${p.name === T.preset ? " on" : ""}${busy && job.preset === p.name ? " busy" : ""}" data-preset="${p.name}" ${busy ? "disabled" : ""}>
+      <span class="sz-name">${p.name.toUpperCase()}</span>
+      <span class="sz-line">${fmt(p.params)} parametre</span>
+      <span class="sz-line">${fmt(p.tokens)} token</span>
+      <span class="sz-line">${missing ? `+${(missing * 2 / 1e9).toFixed(1).replace(".", ",")} GB veri indirir` : "veri hazır"}</span>
+      <span class="sz-line${slow ? " slow" : ""}">~${hours(p.hours)}${p.measured ? "" : " (tahmini)"}</span>
+      ${runBadge(p)}
+    </button>`;
+  }).join("");
+  document.querySelectorAll(".size-tile").forEach((b) => (b.onclick = () => {
+    T.preset = b.dataset.preset;
+    localStorage.setItem("kai.trPreset", T.preset);
+    renderTrain();
+  }));
+  const sel = d.presets.find((p) => p.name === T.preset) || d.presets[0];
+  $("trainStart").hidden = busy;
+  $("trainStop").hidden = !busy;
+  $("trainStop").disabled = job.stopping;
+  $("trainStop").textContent = job.stopping ? "Duruyor…" : "Durdur";
+  $("trainStart").textContent = sel.run && !sel.run.done ? `${sel.name.toUpperCase()} eğitimine devam et` : `${sel.name.toUpperCase()} eğitimini başlat`;
+  $("trainMsg").className = "msg" + (job.error ? "" : " info");
+  $("trainMsg").textContent = job.error || (job.finished ? `Bitti. Soldaki listeden tr${job.preset}${$("trainSft").checked ? "-sft" : ""} modelini açıp dene.` : "");
+  $("trainLive").hidden = !job.lines.length;
+  $("phaseRow").innerHTML = job.phases.map((ph) => {
+    const idx = job.phases.indexOf(job.phase), i = job.phases.indexOf(ph);
+    const cls = ph === job.phase ? "on" : idx > i || (!busy && job.finished) ? "done" : "";
+    return `<span class="phase ${cls}">${ph}</span>`;
+  }).join('<span class="muted">→</span>') + (busy ? `<span class="muted small">${job.preset.toUpperCase()} · süre ${hours(job.elapsed / 3600)}</span>` : "");
+  let pct = null;
+  const cur = d.presets.find((p) => p.name === job.preset);
+  if (job.phase === "veri") {
+    const m = [...job.lines].reverse().join("\n").match(/train: ([\d.,]+) \/ ([\d.,]+) M token/);
+    if (m) pct = (100 * parseFloat(m[1].replace(/,/g, ""))) / parseFloat(m[2].replace(/,/g, ""));
+  } else if (job.phase === "ön eğitim" && cur.run) pct = (100 * cur.run.step) / cur.run.total;
+  else if (job.phase === "SFT" && cur.sft) pct = (100 * cur.sft.step) / cur.sft.total;
+  $("trainBar").style.width = (pct ?? 0) + "%";
+  $("trainPct").textContent = pct == null ? "" : `%${pct.toFixed(1).replace(".", ",")}`;
+  const log = $("trainLog"), atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 20;
+  log.textContent = job.lines.join("\n");
+  if (atEnd) log.scrollTop = log.scrollHeight;
+}
+
+async function refreshTrain() {
+  try {
+    T.data = await api("/api/tr/train/state");
+    renderTrain();
+  } catch (e) {
+    $("trainMsg").textContent = e.message;
+  }
+}
+
+$("trainStart").onclick = async () => {
+  const p = T.data.presets.find((x) => x.name === T.preset);
+  if (p.hours > 24 * 7 && !confirm(`${p.name.toUpperCase()} bu cihazda yaklaşık ${hours(p.hours)} sürer. Yine de başlatılsın mı? (İstediğin an durdurup sonra devam edebilirsin.)`)) return;
+  try {
+    await api("/api/tr/train/start", { preset: T.preset, sft: $("trainSft").checked });
+  } catch (e) {
+    $("trainMsg").textContent = e.message;
+  }
+  refreshTrain();
+};
+$("trainStop").onclick = async () => {
+  await api("/api/tr/train/stop", {});
+  refreshTrain();
+};
+
+refreshTrain();
+setInterval(refreshTrain, 2000);

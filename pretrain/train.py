@@ -24,6 +24,7 @@ PRESETS = {
     "25m": dict(n_layer=8, n_head=6, n_kv_head=2, n_embd=384, block_size=512),
     "50m": dict(n_layer=12, n_head=8, n_kv_head=2, n_embd=512, block_size=512),
     "100m": dict(n_layer=12, n_head=12, n_kv_head=4, n_embd=768, block_size=1024),
+    "250m": dict(n_layer=20, n_head=16, n_kv_head=4, n_embd=1024, block_size=1024),
     "500m": dict(n_layer=24, n_head=20, n_kv_head=4, n_embd=1280, block_size=1024),
 }
 
@@ -230,6 +231,9 @@ def main():
             scaler.update()
             opt.zero_grad(set_to_none=True)
             step += 1
+            if (out / "STOP").exists():
+                (out / "STOP").unlink(missing_ok=True)
+                raise KeyboardInterrupt
 
             if step % 10 == 0 or step == 1:
                 dt = time.time() - t0
