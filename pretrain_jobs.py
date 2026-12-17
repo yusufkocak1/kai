@@ -92,10 +92,13 @@ def phases_for(preset, sft):
     py = [sys.executable, "-u"]
     out = f"runs/tr{preset}"
     phases = []
-    if data_tokens() < needed_tokens(preset) or not (DATA / "tokenizer.json").exists():
+    run = run_progress(f"tr{preset}")
+    trained = run is not None and run["done"]
+    if not trained and (data_tokens() < needed_tokens(preset) or not (DATA / "tokenizer.json").exists()):
         phases.append(("veri", py + ["pretrain/prepare.py", "--tokens", str(needed_tokens(preset)), "--out", "data_tr"], None))
-    phases.append(("ön eğitim", py + ["pretrain/train.py", "--preset", preset, "--data", "data_tr", "--out", out]
-                   + PRESETS[preset]["args"], ROOT / out))
+    if not trained:
+        phases.append(("ön eğitim", py + ["pretrain/train.py", "--preset", preset, "--data", "data_tr", "--out", out]
+                       + PRESETS[preset]["args"], ROOT / out))
     if sft:
         sources = "alpaca,kai" + (",teacher" if TEACHER_PAIRS.exists() else "")
         phases.append(("SFT", py + ["pretrain/sft.py", "--base", out, "--out", out + "-sft", "--sources", sources],

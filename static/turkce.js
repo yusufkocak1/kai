@@ -271,7 +271,7 @@ function renderTrain() {
       <span class="sz-name">${p.name.toUpperCase()}</span>
       <span class="sz-line">${fmt(p.params)} parametre</span>
       <span class="sz-line">${fmt(p.tokens)} token</span>
-      <span class="sz-line">${missing ? `+${(missing * 2 / 1e9).toFixed(1).replace(".", ",")} GB veri indirir` : "veri hazır"}</span>
+      <span class="sz-line">${missing && !(p.run && p.run.done) ? `+${(missing * 2 / 1e9).toFixed(1).replace(".", ",")} GB veri indirir` : "veri hazır"}</span>
       <span class="sz-line${slow ? " slow" : ""}">~${hours(p.hours)}${p.measured ? "" : " (tahmini)"}</span>
       ${runBadge(p)}
     </button>`;
@@ -286,7 +286,9 @@ function renderTrain() {
   $("trainStop").hidden = !busy;
   $("trainStop").disabled = job.stopping;
   $("trainStop").textContent = job.stopping ? "Duruyor…" : "Durdur";
-  $("trainStart").textContent = sel.run && !sel.run.done ? `${sel.name.toUpperCase()} eğitimine devam et` : `${sel.name.toUpperCase()} eğitimini başlat`;
+  const nm = sel.name.toUpperCase();
+  $("trainStart").textContent = sel.run && sel.run.done ? `${nm} için SFT'yi çalıştır` : sel.run ? `${nm} eğitimine devam et` : `${nm} eğitimini başlat`;
+  $("trainStart").disabled = !!(sel.run && sel.run.done && !$("trainSft").checked);
   $("trainMsg").className = "msg" + (job.error ? "" : " info");
   $("trainMsg").textContent = job.error || (job.finished ? `Bitti. Soldaki listeden tr${job.preset}${$("trainSft").checked ? "-sft" : ""} modelini açıp dene.` : "");
   $("trainLive").hidden = !job.lines.length;
@@ -328,6 +330,7 @@ $("trainStart").onclick = async () => {
   }
   refreshTrain();
 };
+$("trainSft").onchange = renderTrain;
 $("trainStop").onclick = async () => {
   await api("/api/tr/train/stop", {});
   refreshTrain();
